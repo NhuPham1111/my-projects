@@ -1,20 +1,26 @@
+import { interpolate, useCurrentFrame } from "remotion";
+import type { CSSProperties } from "react";
 import type { HskQuestion } from "../data/questions";
 import { HSK_THEME } from "../styles/hskTheme";
 
 type HskVocabularyListProps = {
   question: HskQuestion;
   vertical: boolean;
+  startFrame: number;
 };
 
 /** Maps each word to its pinyin and Vietnamese meaning in one reusable list. */
 export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
   question,
   vertical,
+  startFrame,
 }) => {
+  const frame = useCurrentFrame();
   const layout = vertical
     ? HSK_THEME.layout.vertical
     : HSK_THEME.layout.landscape;
   const vocabularyCount = question.vocabs.length;
+  const explanations = question.explanation ?? [];
   const landscape = !vertical;
   const countScale =
     vocabularyCount > 12 ? 0.72 : vocabularyCount > 8 ? 0.82 : 1;
@@ -24,6 +30,21 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
   const explanationFontSize = landscape
     ? layout.vocabularyMeaningFontSize * 0.78
     : layout.vocabularyMeaningFontSize;
+  const revealCount = vocabularyCount + explanations.length;
+  const revealStep = Math.min(10, 90 / Math.max(1, revealCount - 1));
+  const getRevealStyle = (index: number): CSSProperties => {
+    const progress = interpolate(
+      frame - startFrame,
+      [index * revealStep, index * revealStep + 12],
+      [0, 1],
+      { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
+    );
+
+    return {
+      opacity: progress,
+      transform: `translateY(${(1 - progress) * 14}px)`,
+    };
+  };
   return (
     <section
       aria-label="Vocabulary lesson"
@@ -73,6 +94,7 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
           <article
             key={`${question.id}-vocab-${index}`}
             style={{
+              ...getRevealStyle(index),
               minWidth: 0,
               padding: panelPadding,
               border: `1px solid ${HSK_THEME.colors.paperBorder}`,
@@ -131,9 +153,10 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
         ))}
       </div>
       {/* Show every grammar structure as a numbered, separate study card. */}
-      <section
-        aria-label="Grammar explanations"
-        style={{
+      {explanations.length > 0 ? (
+        <section
+          aria-label="Grammar explanations"
+          style={{
           padding: panelPadding,
           border: `2px solid ${HSK_THEME.colors.explanationBorder}`,
           borderLeft: `10px solid ${HSK_THEME.colors.explanationAccent}`,
@@ -141,32 +164,33 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
           backgroundColor: HSK_THEME.colors.explanation,
           display: "grid",
           gridTemplateColumns:
-            landscape && question.explanation.length > 1
+            landscape && explanations.length > 1
               ? "repeat(2, minmax(0, 1fr))"
               : "minmax(0, 1fr)",
           gap: sectionGap,
           color: HSK_THEME.colors.ink,
-        }}
-      >
-        <div
-          style={{
+          }}
+        >
+          <div
+            style={{
             color: HSK_THEME.colors.explanationAccent,
             fontSize: landscape
               ? layout.vocabularyTitleFontSize * 0.9
               : layout.vocabularyTitleFontSize,
             fontWeight: 800,
             gridColumn:
-              landscape && question.explanation.length > 1
+              landscape && explanations.length > 1
                 ? "1 / -1"
                 : undefined,
-          }}
-        >
-          Cấu trúc & Mẫu câu
-        </div>
-        {question.explanation.map((item, index) => (
-          <article
-            key={`${question.id}-explanation-${index}`}
-            style={{
+            }}
+          >
+            Cấu trúc & Mẫu câu
+          </div>
+          {explanations.map((item, index) => (
+            <article
+              key={`${question.id}-explanation-${index}`}
+              style={{
+              ...getRevealStyle(vocabularyCount + index),
               padding: landscape ? 10 : layout.panelPadding * 0.75,
               border: `1px solid ${HSK_THEME.colors.explanationBorder}`,
               borderRadius: 14,
@@ -174,8 +198,8 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
               display: "flex",
               flexDirection: "column",
               gap: landscape ? 5 : 8,
-            }}
-          >
+              }}
+            >
             {/* <div
               style={{
                 color: HSK_THEME.colors.explanationAccent,
@@ -225,9 +249,10 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
             >
               {item.exampleMeaning}
             </div>
-          </article>
-        ))}
-      </section>{" "}
+            </article>
+          ))}
+        </section>
+      ) : null}
     </section>
   );
 };

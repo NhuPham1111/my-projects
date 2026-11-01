@@ -24,7 +24,7 @@ export const VOCABULARY_DURATION_SECONDS = 5;
 export const VOCABULARY_DURATION_FRAMES = VOCABULARY_DURATION_SECONDS * FPS;
 export const COUNTDOWN_AUDIO = "audio/sfx/countdownTimer.MP3";
 export const CORRECT_AUDIO = "audio/sfx/correctSound.MP3";
-export const OUTRO_AUDIO = "audio/sfx/outro-follow-chime.wav";
+export const OUTRO_AUDIO = "audio/sfx/outro.MP3";
 export const OUTRO_MIN_SECONDS = 6;
 
 export type HskQuizVideoProps = {
@@ -293,6 +293,7 @@ export const HskQuizVideo: React.FC<HskQuizVideoProps> = ({
   const replayStartsAt = thinkingStartsAt + countdownDurationInFrames;
   const answerStartsAt = replayStartsAt + audioDurationInFrames;
   const vocabularyStartsAt = answerStartsAt + REVEAL_FRAMES;
+  const outroAudioStartsAt = vocabularyStartsAt;
   const outroStartsAt = vocabularyStartsAt + VOCABULARY_DURATION_FRAMES;
 
   // One shared phase value controls both what learners see and when it appears.
@@ -396,7 +397,7 @@ export const HskQuizVideo: React.FC<HskQuizVideoProps> = ({
         <Audio src={staticFile(CORRECT_AUDIO)} volume={0.25} />
       </Sequence>
       <Sequence
-        from={outroStartsAt}
+        from={outroAudioStartsAt}
         durationInFrames={outroAudioDurationInFrames}
         name="Thank you and follow chime"
       >
@@ -432,7 +433,11 @@ export const HskQuizVideo: React.FC<HskQuizVideoProps> = ({
 
           {phase === "vocabulary" ? (
             // The vocabulary phase keeps only the shared header and mapped list.
-            <HskVocabularyList question={question} vertical={vertical} />
+            <HskVocabularyList
+              question={question}
+              vertical={vertical}
+              startFrame={vocabularyStartsAt}
+            />
           ) : (
             <>
               {/* Main: question, choices, and the current learning phase. */}

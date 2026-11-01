@@ -48,7 +48,7 @@ my-projects/
 
 Each record includes an ID, level, audio path, prompt, four choices with matching pinyin and Vietnamese meanings, answer, Chinese transcript, matching pinyin and Vietnamese translation lines, vocabulary arrays, and an explanation array. Keep the four choice arrays aligned. `vocabs`, `vocabsPinyin`, and `vocabsMeaning` are variable-length string arrays: keep their item counts and indexes aligned. The transcript, pinyin, and Vietnamese lines should also align by index. Prefix the question line with a speaker label (such as `问:` / `Hỏi:`) to highlight both versions in red.
 
-Each explanation array item contains four strings: `structure`, `example`, `examplePinyin`, and `exampleMeaning`. The vocabulary screen maps each item to its own numbered card (for example, “Cấu trúc 1” and “Cấu trúc 2”). Add another array item to display another structure. Render these individual strings; do not render an object itself as a React child.
+The `explanation` array is optional. Omit it or use an empty array when a question has no structure or example sentence. Each item, when present, contains four strings: `structure`, `example`, `examplePinyin`, and `exampleMeaning`. The vocabulary screen maps each item to its own numbered card. Render these individual strings; do not render an object itself as a React child.
 
 ## Code flow and video timeline
 
