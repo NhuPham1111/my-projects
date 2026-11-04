@@ -1,6 +1,6 @@
 import { interpolate, useCurrentFrame } from "remotion";
 import type { CSSProperties } from "react";
-import type { HskQuestion } from "../data/questions";
+import type { HskQuestion } from "../data/de3";
 import { HSK_THEME } from "../styles/hskTheme";
 
 type HskVocabularyListProps = {

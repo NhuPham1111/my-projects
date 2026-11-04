@@ -1,101 +1,156 @@
-# HSK Remotion Project Plan
+# HSK Video Project Plan
 
-This is the source of truth for implementing and maintaining this project. Every future code, audio, layout, or render workflow change must be recorded in the **Change log** below in the same update.
+This file is the project source of truth for future changes. Before implementing
+a feature or fixing a bug, check the relevant rules here. Update this plan and
+add a dated Change log entry whenever code, data, assets, timing, layout, or
+render workflow changes.
 
-## Project structure
+## Project purpose
+
+Render one Chinese HSK listening question per video in both landscape and
+vertical formats. Keep question content in one data source and reuse the same
+typed video template and visual components for every question and format.
+
+## Source structure
 
 ```text
 src/
-├── Root.tsx                         # Creates a landscape and vertical Composition for every question
-├── HskQuizVideo.tsx                 # Shared timeline, audio sequences, and phase selection
+├── index.ts                    # Registers RemotionRoot
+├── Root.tsx                    # Creates compositions and calculates audio timing
+├── HskQuizVideo.tsx             # Shared timeline, audio sequences, and phases
 ├── data/
-│   └── questions.ts                 # Question data, Chinese number lookup, shared intro audio paths
+│   └── de3.ts                  # Types, shared intro paths, helpers, and De 3 data
 ├── components/
-│   ├── HskIntroSlide.tsx            # Opening title card shown during intro1
-│   ├── HskHeader.tsx                # Shared brand and vocabulary headers
-│   ├── HskQuestionAndChoices.tsx    # Question heading and four answer cards
-│   ├── HskVocabularyList.tsx        # Vocabulary, pinyin, meanings, and grammar examples
-│   └── HskOutroSlide.tsx            # Shared closing / follow card
+│   ├── HskIntroSlide.tsx       # Intro title card
+│   ├── HskHeader.tsx           # Shared brand and vocabulary header
+│   ├── HskQuestionAndChoices.tsx # Prompt, choices, and answer display
+│   ├── HskVocabularyList.tsx   # Vocabulary cards and grammar explanation
+│   └── HskOutroSlide.tsx       # Shared closing card
 └── styles/
-    ├── hskTheme.ts                  # Shared colors, fonts, dimensions, and layout tokens
-    └── hskStyles.ts                 # Reusable surface styles for timeline panels
+    ├── hskTheme.ts             # Shared colors, fonts, and layout tokens
+    └── hskStyles.ts            # Reusable panel and surface styles
+
+public/
+├── audio/                      # Intro, question, countdown, and effects
+├── background/                 # Landscape and vertical backgrounds
+└── logo/                       # Shared logo
+
+scripts/
+└── render-hsk.mjs              # Single-question and batch rendering
 ```
 
-Audio, logo, and background image files are stored in `public/`. Rendering utilities are in `scripts/` at the project root.
+The current data source contains questions Q01-Q20. Add and maintain question
+content only in `src/data/de3.ts`; do not copy question records into `Root.tsx`
+or other components.
 
-## Render flow
+## Architecture and ownership
 
-1. `questions.ts` exports `hskQuestions`; each question contains its ID, prompt, four choices, answer, aligned transcript arrays, vocabulary arrays, and grammar examples.
-2. `Root.tsx` creates two Remotion compositions per question: `HSK-Q01-Landscape` and `HSK-Q01-Vertical`. `calculateMetadata` reads the actual audio durations and derives the full video duration.
-3. `HskQuizVideo.tsx` plays the shared intros and question audio, then selects the preview, listen, think, replay, answer, vocabulary, and outro phases from frame positions.
-4. Reusable visual elements render through components in `components/`. The question content and timeline logic are shared across questions and both aspect ratios.
-5. `hskTheme.ts` is the single source for visual tokens. `hskStyles.ts` holds reusable surface styles. Keep styles that depend on the current phase or aspect ratio in the component, and use the shared tokens/helper for repeated colors, borders, and surfaces.
+- `de3.ts` owns the question type, question content, shared intro audio paths,
+  and Chinese-number helper. Keep related arrays in each question aligned.
+- `Root.tsx` maps every question to the two supported formats. It owns
+  composition IDs, dimensions, question validation, audio-duration lookup, and
+  the overall duration calculation. Keep question-specific content out of it.
+- `HskQuizVideo.tsx` owns the frame timeline, phase selection, and audio
+  playback. It should use the measured durations supplied by `Root.tsx`.
+- Components under `components/` own reusable visual responsibilities. Pass
+  typed props instead of duplicating markup for another question or layout.
+- `hskTheme.ts` is the shared source for colors, fonts, spacing, and format
+  layout tokens. Put repeated panel surfaces in `hskStyles.ts`.
+- `render-hsk.mjs` discovers question IDs and audio paths from `de3.ts`.
+  Composition IDs must remain `HSK-Qxx-Landscape` and `HSK-Qxx-Vertical` so
+  existing render commands continue to work.
 
-The replay transcript and Vietnamese answer transcript use the same `transcript` panel surface from `getHskPanelSurface()` so their backgrounds remain visually consistent.
+## Video timing
 
-## Add another question
+At 30 FPS, `Root.tsx` measures the two intro tracks, question track, countdown,
+correct-answer sound, and outro track. The question plays twice. The shared
+template uses the exported three-second answer reveal and five-second
+vocabulary phase constants; the outro lasts at least six seconds or the outro
+audio duration, whichever is longer.
 
-1. Put its audio file under `public/audio/` using a unique, descriptive filename.
-2. Add one object to `hskQuestions` in `src/data/questions.ts`. Use a unique ID such as `Q03` and set the matching audio path.
-3. Keep paired data arrays aligned by index:
-   - `choices`, `choicePinyin`, and `choiceMeaning` must each have four matching entries.
-   - `transcript`, `pinyin`, and `vietnameseMeaning` must have the same number of lines in the same order.
-   - `vocabs`, `vocabsPinyin`, and `vocabsMeaning` must have equal lengths.
-4. Make sure `answer` exactly matches one of the four `choices`.
-5. `Root.tsx` automatically creates landscape and vertical compositions for the new question. The render script also discovers question IDs and audio paths from `questions.ts`.
-6. Preview one output before starting a batch render.
+When changing timing, update the shared timeline constants and duration
+calculation together. Never replace measured audio duration with a guessed
+value unless a clearly reported fallback is necessary to let Studio load.
 
-## Useful commands
+## Adding a question
 
-Run these from the `my-projects` directory. On Windows, use `npm.cmd` if PowerShell does not resolve `npm` correctly.
+1. Add the question audio under `public/audio/` and use its relative path in
+   `src/data/de3.ts`.
+2. Add one record to `hskQuestions` with a unique ID such as `Q21`.
+3. Keep the four `choices`, `choicePinyin`, and `choiceMeaning` entries aligned.
+   The answer must exactly match a choice.
+4. Keep `transcript`, `pinyin`, and `vietnameseMeaning` the same length and in
+   the same order.
+5. Keep `vocabs`, `vocabsPinyin`, and `vocabsMeaning` the same length and in
+   the same order. Add optional grammar examples through `explanation`.
+6. Preview the question in both formats before batch rendering. No changes to
+   `Root.tsx` should be needed for a normal data-only addition.
+
+## Code quality rules
+
+- Prefer straightforward TypeScript and React patterns that are easy for a
+  junior developer to follow. Use descriptive names, narrow functions, and
+  explicit prop types.
+- Keep each piece of data in one source and each shared visual behavior in one
+  component/helper. Do not copy a question, composition block, or component
+  just to change its format or content.
+- Preserve existing Vietnamese copy, Chinese text, audio paths, composition
+  IDs, and render outputs unless the task explicitly changes them.
+- Validate the data shape and surface actionable errors; do not silently hide
+  missing required audio or invalid question data.
+- Keep animation values frame-driven and deterministic for Remotion.
+- Update this plan when these rules, architecture, timing, or commands change.
+
+## Commands
+
+Run commands from the `videoHsk` project directory:
 
 ```powershell
-# Open Remotion Studio
 npm.cmd run dev
-
-# Check ESLint and TypeScript
 npm.cmd run lint
-
-# Render one question in one format first
-npm.cmd run render:hsk:one -- Q01 vertical
+npm.cmd run build
 npm.cmd run render:hsk:one -- Q01 landscape
-
-# Render all questions in one format, or both formats
-npm.cmd run render:hsk:vertical
+npm.cmd run render:hsk:one -- Q01 vertical
 npm.cmd run render:hsk:landscape
+npm.cmd run render:hsk:vertical
 npm.cmd run render:hsk:all
 ```
 
-The batch script writes files under `out/vertical/` and `out/landscape/`.
+Single-question render commands require an existing question ID and its audio.
+Rendered files are written to `out/landscape/` and `out/vertical/`.
 
-## Styling and component maintenance rules
+## Change checklist
 
-- Keep the green, cream, and beige palette, typography, and aspect-ratio dimensions centralized in `styles/hskTheme.ts`.
-- Put repeated color/border/background combinations in `styles/hskStyles.ts`; do not repeat the same panel tone as separate inline literals.
-- Use inline React styles for frame-dependent values and layout differences between vertical and landscape; Remotion renders these deterministically per frame.
-- Extract a component when it has a clear reusable role or its markup makes a parent difficult to follow. Pass data through typed props; avoid copying a full component to make a small visual variant.
-- Keep timeline calculations in `HskQuizVideo.tsx` and composition registration / audio metadata in `Root.tsx`.
-- Before changing timing, verify every audio sequence has a duration based on the actual audio or an explicit minimum, so the render cannot cut off sound.
-- Update this plan whenever any of these rules, files, flows, data requirements, or commands change.
-
-## FFmpeg
-
-This project renders through Remotion 4 CLI (`@remotion/cli` 4.0.538). Remotion supplies the platform compositor binaries, including FFmpeg support, for normal local renders. A separate system-wide FFmpeg installation is not part of this project workflow. Install or configure a separate binary only if a future external tool or deployment environment specifically requires one. See [Remotion's binaries directory documentation](https://www.remotion.dev/docs/options/binaries-directory).
-
-## Completion checklist for a project change
-
-- Review affected files before editing and preserve unrelated user changes.
-- Reuse existing question data, timeline, components, and style tokens when they fit.
-- Check for matching audio and image assets; do not assume a new asset exists.
-- Run `npm.cmd run lint` after TypeScript or JSX changes.
-- Render one landscape or vertical sample before rendering a full batch when a change affects video appearance or timing.
-- Record the completed change and any changed commands or assumptions in the change log.
+- Read this plan and inspect affected code/data/assets before editing.
+- Make the smallest complete change; preserve unrelated work and existing
+  behavior.
+- Update all imports, render scripts, and documentation when renaming a source
+  file.
+- Run `npm.cmd run lint` after TypeScript/React changes.
+- Run `npm.cmd run build` when changing composition registration or Remotion
+  wiring.
+- Render a sample when timing, audio, or visible output changes.
+- Update the Change log in this file in the same change.
 
 ## Change log
 
-- 2026-10-29: Added this project plan, centralized phase-panel surfaces and shared font/transcript size tokens, and aligned the answer translation panel background with the replay transcript panel. Confirmed lint/typecheck and documented that a separate system FFmpeg installation is not required for standard Remotion renders.
-- 2026-10-29: Reduced the landscape header logo to fit within the pill, added a staged Remotion-driven outro entrance, and replaced the generated end chime with a short major-key melody. Outro animations use the local frame offset from the outro start, and the existing metadata calculation keeps the clip duration synchronized to the generated audio.
-- 2026-10-29: Shortened the answer reveal to 3 seconds and set the full vocabulary phase to 5 seconds. Both the timeline and `Root.tsx` composition metadata use the same shared duration constant.
-- 2026-10-29: Disabled the general page darkening overlay during the outro so the closing card keeps its intended bright palette.
-- 2026-10-29: Changed the shared page overlay to a softer warm olive tint to better match the green-and-beige palette while keeping light text legible.
-- 2026-10-29: Expanded the project `.gitignore` to exclude generated renders, dependencies, local environment files, and agent tooling while keeping the source audio and image assets versioned.
+- 2026-11-04: Renamed the question source to `data/de3.ts` and changed
+  `Root.tsx` to generate both format compositions from the shared question
+  records instead of repeating question data. Rewrote this plan as the
+  maintenance source of truth; lint, TypeScript, bundle, and Q01 landscape
+  render passed.
+- 2026-10-29: Added this project plan, centralized phase-panel surfaces and
+  shared font/transcript size tokens, and aligned the answer translation panel
+  background with the replay transcript panel. Confirmed lint/typecheck and
+  documented that a separate system FFmpeg installation is not required for
+  standard Remotion renders.
+- 2026-10-29: Reduced the landscape header logo to fit within the pill, added
+  a staged Remotion-driven outro entrance, and replaced the generated end
+  chime with a short major-key melody.
+- 2026-10-29: Shortened the answer reveal to three seconds and set the
+  vocabulary phase to five seconds.
+- 2026-10-29: Disabled the general page darkening overlay during the outro and
+  changed the shared page overlay to a softer warm olive tint.
+- 2026-10-29: Expanded `.gitignore` to exclude generated renders, dependencies,
+  local environment files, and agent tooling while keeping source media
+  versioned.

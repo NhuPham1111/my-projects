@@ -68,7 +68,7 @@ export const convertChineseNumber = (questionId: string): string => {
   );
 };
 
-// Intro audio is shared by every question; each question has its own audio.
+// Shared intro audio paths and the question data for exam 3.
 export const hskQuestions: readonly HskQuestion[] = [
   {
     id: "Q01",

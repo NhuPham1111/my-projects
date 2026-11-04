@@ -1,5 +1,5 @@
 import { Img, staticFile } from "remotion";
-import type { HskQuestion } from "../data/questions";
+import type { HskQuestion } from "../data/de3";
 import { HSK_THEME } from "../styles/hskTheme";
 
 type HskHeaderProps = {
@@ -120,9 +120,9 @@ export const HskHeader: React.FC<HskHeaderProps> = ({
             <div
               style={{
                 fontFamily: HSK_THEME.fonts.chinese,
-                fontSize: vertical ? 50 : 56,
+                fontSize: vertical ? 55 : 58,
                 fontWeight: 500,
-                letterSpacing: vertical ? 8 : 16,
+                letterSpacing: vertical ? 36 : 24,
               }}
             >
               精讲精练
@@ -131,9 +131,9 @@ export const HskHeader: React.FC<HskHeaderProps> = ({
             <div
               style={{
                 fontFamily: HSK_THEME.fonts.vietnamese,
-                fontSize: vertical ? 28 : 34,
+                fontSize: vertical ? 34 : 36,
                 marginTop: 4,
-                letterSpacing: vertical ? 1 : 2,
+                letterSpacing: vertical ? 0.5 : 2,
                 lineHeight: 1.4,
                 fontWeight: 500,
               }}

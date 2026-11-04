@@ -8,7 +8,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { hskIntroAudio, type HskQuestion } from "./data/questions";
+import { hskIntroAudio, type HskQuestion } from "./data/de3";
 import { HskHeader } from "./components/HskHeader";
 import { HskQuestionAndChoices } from "./components/HskQuestionAndChoices";
 import { HskIntroSlide } from "./components/HskIntroSlide";
@@ -463,14 +463,20 @@ export const HskQuizVideo: React.FC<HskQuizVideoProps> = ({
                       display: "flex",
                       flexDirection: "column",
                       alignItems: "center",
+                      justifyContent: "center",
+                      textAlign: "center",
                     }}
                   >
                     <div
                       style={{
-                        color: HSK_THEME.colors.panel,
-                        fontSize: vertical ? 36 : 30,
+                        color: HSK_THEME.colors.textDark,
+                        fontSize: vertical ? 32 : 28,
                         paddingBottom: layout.mainGap,
                         fontWeight: 600,
+                        backgroundColor: HSK_THEME.colors.cardLabel,
+                        borderRadius: "20px",
+                        padding: "10px",
+                        fontFamily: HSK_THEME.fonts.vietnamese,
                       }}
                     >
                       {phase === "listening"
@@ -532,6 +538,7 @@ export const HskQuizVideo: React.FC<HskQuizVideoProps> = ({
                   flexShrink: 0,
                   paddingTop: "15px",
                   fontWeight: 600,
+                  fontFamily: HSK_THEME.fonts.vietnamese,
                 }}
               >
                 ✅ Nghe → Đáp án → Transcript → Từ vựng

@@ -1,6 +1,8 @@
 import { getAudioDurationInSeconds } from "@remotion/media-utils";
+import { Fragment } from "react";
 import { Composition, Folder, staticFile } from "remotion";
-import { hskIntroAudio, hskQuestions } from "./data/questions";
+import { hskIntroAudio, hskQuestions } from "./data/de3";
+//1. Import các thành phần cần dùng
 import {
   FPS,
   COUNTDOWN_AUDIO,
@@ -13,8 +15,30 @@ import {
   type HskQuizVideoProps,
 } from "./HskQuizVideo";
 
-const getHskMetadata = async ({ props }: { props: HskQuizVideoProps }) => {
-  const { question } = props;
+//2. Khai báo hai định dạng video
+const FORMATS = [
+  { name: "Landscape", width: 1920, height: 1080 },
+  { name: "Vertical", width: 1080, height: 1920 },
+] as const;
+
+// 3. Thời lượng mặc định ban đầu ~ 1s
+const DEFAULT_DURATIONS = {
+  intro1DurationInFrames: FPS,
+  intro2DurationInFrames: FPS,
+  audioDurationInFrames: FPS,
+  countdownDurationInFrames: FPS,
+  correctSoundDurationInFrames: FPS,
+  outroAudioDurationInFrames: FPS,
+};
+
+//4. Kiểm tra dữ liệu câu hỏi
+// Transcript tiếng Trung, pinyin và bản dịch tiếng Việt phải cùng số dòng.
+// Từ vựng, pinyin từ vựng và nghĩa phải cùng số lượng; cần ít nhất một từ.
+// Các lựa chọn phải có đủ pinyin và nghĩa tương ứng.
+// Đáp án đúng phải có trong danh sách lựa chọn.
+// Nếu dữ liệu sai, hàm báo lỗi kèm ID câu hỏi để dễ tìm và sửa trong file dữ liệu
+
+const validateQuestion = (question: HskQuizVideoProps["question"]) => {
   if (
     question.transcript.length !== question.pinyin.length ||
     question.transcript.length !== question.vietnameseMeaning.length
@@ -23,6 +47,7 @@ const getHskMetadata = async ({ props }: { props: HskQuizVideoProps }) => {
       `${question.id} cần cùng số dòng transcript, pinyin và bản dịch tiếng Việt.`,
     );
   }
+
   if (
     question.vocabs.length === 0 ||
     question.vocabs.length !== question.vocabsPinyin.length ||
@@ -32,6 +57,7 @@ const getHskMetadata = async ({ props }: { props: HskQuizVideoProps }) => {
       `${question.id} cần ít nhất một từ vựng và số dòng từ vựng, pinyin, nghĩa phải khớp nhau.`,
     );
   }
+
   if (
     question.choicePinyin.length !== question.choices.length ||
     question.choiceMeaning.length !== question.choices.length ||
@@ -41,17 +67,37 @@ const getHskMetadata = async ({ props }: { props: HskQuizVideoProps }) => {
       `${question.id} cần đủ nghĩa cho bốn lựa chọn và đáp án phải nằm trong danh sách lựa chọn.`,
     );
   }
+};
 
-  const getDurationInFrames = async (audioPath: string, label: string) => {
-    try {
-      const duration = await getAudioDurationInSeconds(staticFile(audioPath));
-      return Math.ceil(duration * FPS);
-    } catch {
-      throw new Error(
-        `Không đọc được ${label}. Hãy kiểm tra file public/${audioPath}.`,
+// 5. Đo độ dài audio
+const getAudioDurationInFrames = async (
+  audioPath: string,
+  label: string,
+  fallbackDurationInFrames?: number,
+) => {
+  try {
+    const durationInSeconds = await getAudioDurationInSeconds(
+      staticFile(audioPath),
+    );
+    return Math.ceil(durationInSeconds * FPS); //Math.ceil làm tròn lên, tránh cắt mất frame cuối
+  } catch {
+    if (fallbackDurationInFrames !== undefined) {
+      console.warn(
+        `Missing ${label} at public/${audioPath}; using a temporary duration so other compositions can load. Add the file before rendering this question.`,
       );
+      return fallbackDurationInFrames;
     }
-  };
+
+    throw new Error(
+      `Không đọc được ${label}. Hãy kiểm tra file public/${audioPath}.`,
+    );
+  }
+};
+
+//6. Tính metadata và tổng thời lượng
+const getHskMetadata = async ({ props }: { props: HskQuizVideoProps }) => {
+  const { question } = props;
+  validateQuestion(question);
 
   const [
     intro1DurationInFrames,
@@ -61,14 +107,13 @@ const getHskMetadata = async ({ props }: { props: HskQuizVideoProps }) => {
     correctSoundDurationInFrames,
     outroAudioDurationInFrames,
   ] = await Promise.all([
-    getDurationInFrames(hskIntroAudio.intro1, "audio intro1"),
-    getDurationInFrames(hskIntroAudio.intro2, "audio intro2"),
-    getDurationInFrames(props.question.audio, `audio ${props.question.id}`),
-    getDurationInFrames(COUNTDOWN_AUDIO, "audio countdown timer"),
-    getDurationInFrames(CORRECT_AUDIO, "audio correct sound"),
-    getDurationInFrames(OUTRO_AUDIO, "audio outro follow chime"),
+    getAudioDurationInFrames(hskIntroAudio.intro1, "audio intro1"),
+    getAudioDurationInFrames(hskIntroAudio.intro2, "audio intro2"),
+    getAudioDurationInFrames(question.audio, `audio ${question.id}`, FPS * 30),
+    getAudioDurationInFrames(COUNTDOWN_AUDIO, "audio countdown timer"),
+    getAudioDurationInFrames(CORRECT_AUDIO, "audio correct sound"),
+    getAudioDurationInFrames(OUTRO_AUDIO, "audio outro follow chime"),
   ]);
-  const vocabularyDurationInFrames = VOCABULARY_DURATION_FRAMES;
   const outroDurationInFrames = Math.max(
     outroAudioDurationInFrames,
     OUTRO_MIN_SECONDS * FPS,
@@ -81,7 +126,7 @@ const getHskMetadata = async ({ props }: { props: HskQuizVideoProps }) => {
       audioDurationInFrames * 2 +
       countdownDurationInFrames +
       REVEAL_FRAMES +
-      vocabularyDurationInFrames +
+      VOCABULARY_DURATION_FRAMES +
       outroDurationInFrames,
     props: {
       ...props,
@@ -98,39 +143,35 @@ const getHskMetadata = async ({ props }: { props: HskQuizVideoProps }) => {
 export const RemotionRoot: React.FC = () => {
   const questionIds = hskQuestions.map((question) => question.id);
   if (new Set(questionIds).size !== questionIds.length) {
-    throw new Error("Mỗi câu hỏi phải có một id duy nhất trong questions.ts.");
+    throw new Error("Mỗi câu hỏi phải có một id duy nhất trong de3.ts.");
   }
 
   return (
     <Folder name="HSK-Listening-Quiz">
-      {hskQuestions.flatMap((question) =>
-        (["Landscape", "Vertical"] as const).map((layout) => {
-          const vertical = layout === "Vertical";
-          const id = `HSK-${question.id}-${layout}`;
+      {hskQuestions.map((question) => (
+        <Fragment key={question.id}>
+          {FORMATS.map((format) => {
+            const compositionId = `HSK-${question.id}-${format.name}`;
 
-          return (
+            return (
             <Composition
-              key={id}
-              id={id}
+              key={compositionId}
+              id={compositionId}
               component={HskQuizVideo}
               durationInFrames={FPS * 30}
               fps={FPS}
-              width={vertical ? 1080 : 1920}
-              height={vertical ? 1920 : 1080}
+              width={format.width}
+              height={format.height}
               defaultProps={{
                 question,
-                intro1DurationInFrames: FPS,
-                intro2DurationInFrames: FPS,
-                audioDurationInFrames: FPS,
-                countdownDurationInFrames: FPS,
-                correctSoundDurationInFrames: FPS,
-                outroAudioDurationInFrames: FPS,
+                ...DEFAULT_DURATIONS,
               }}
               calculateMetadata={getHskMetadata}
             />
-          );
-        }),
-      )}
+            );
+          })}
+        </Fragment>
+      ))}
     </Folder>
   );
 };

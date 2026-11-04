@@ -22,7 +22,7 @@ my-projects/
     │   ├── HskHeader.tsx       # Brand header (logo and HSK level)
     │   ├── HskQuestionAndChoices.tsx # Prompt, four choices, and answer highlight
     │   └── HskVocabularyList.tsx     # Vocabulary cards and grammar explanation
-    ├── data/questions.ts      # Typed question content and audio paths
+    ├── data/de3.ts            # Typed question content and audio paths
     ├── styles/hskTheme.ts     # Shared colors and responsive layout tokens
     └── cautruc.md             # This guide
 ```
@@ -32,8 +32,8 @@ my-projects/
 | File | Responsibility |
 | --- | --- |
 | `index.ts` | Registers `RemotionRoot` so Remotion can discover the compositions. |
-| `Root.tsx` | Creates one composition per question and aspect ratio. It checks aligned data, measures audio assets, and provides the complete duration to the template. |
-| `data/questions.ts` | Defines the `HskQuestion` type, shared intro audio paths, and question records. Add a question here to reuse the existing video template. |
+| `Root.tsx` | Creates one composition per question and aspect ratio from the shared data. It checks aligned data, measures audio assets, and provides the complete duration to the template. |
+| `data/de3.ts` | Defines the `HskQuestion` type, shared intro audio paths, helpers, and question records. Add a question here to reuse the existing video template. |
 | `HskQuizVideo.tsx` | Plays audio in timeline order and selects the preview, listening, thinking, replay, answer, or vocabulary phase. It arranges the header, main area, and footer. |
 | `components/HskIntroSlide.tsx` | Displays the green-and-beige title artwork and the active question prompt (for example, “Câu 1.1”) while intro 1 plays. |
 | `components/HskOutroSlide.tsx` | Displays the shared thank-you and follow card with a gently bouncing arrow. |
@@ -55,7 +55,7 @@ The `explanation` array is optional. Omit it or use an empty array when a questi
 ```mermaid
 flowchart TD
     Entry[index.ts] --> Root[Root.tsx: composition registry]
-    Data[data/questions.ts] --> Root
+    Data[data/de3.ts] --> Root
     Root --> Meta[Measure audio and calculate duration]
     Meta --> Template[HskQuizVideo.tsx: shared template]
     Assets[public/audio and public/logo] --> Template
@@ -85,7 +85,7 @@ For each composition, the template runs these phases in order:
 ## Add another question
 
 1. Put its MP3 in `public/audio/` and record the relative path in a new `hskQuestions` entry.
-2. Add prompt, exactly four choices with aligned pinyin and meanings, answer, aligned transcript arrays, vocabulary arrays, and explanation strings in `src/data/questions.ts`.
+2. Add prompt, exactly four choices with aligned pinyin and meanings, answer, aligned transcript arrays, vocabulary arrays, and optional explanation strings in `src/data/de3.ts`.
 3. Keep vocabulary words, pinyin, and meanings at the same length and order. `Root.tsx` validates the data and resolves audio metadata when registering compositions.
 4. Render one question first; then use the batch scripts when it looks correct.
 

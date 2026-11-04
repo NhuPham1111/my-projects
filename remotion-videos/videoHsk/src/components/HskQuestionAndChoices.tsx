@@ -1,4 +1,4 @@
-import { convertChineseNumber, type HskQuestion } from "../data/questions";
+import { convertChineseNumber, type HskQuestion } from "../data/de3";
 import { HSK_THEME } from "../styles/hskTheme";
 
 /** Reusable question and four-choice area; highlights the answer only at reveal. */

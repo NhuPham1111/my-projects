@@ -40,15 +40,14 @@ npx remotion upgrade
 ## HSK listening quiz
 
 The project registers one independent composition for each question in
-`src/data/questions.ts` and for each format. Each video contains just one question.
-The data currently defines Q01. Add one record for every additional question.
+`src/data/de3.ts` and for each format. Each video contains just one question.
 
 ### Add questions and audio
 
 1. Put the new recording in `public/audio/hsk/tinhgiangtinhluyenhsk5/de3/`,
    for example `1.02.MP3`. Keep the existing shared intro files in place.
-2. Add one object to the `hskQuestions` list in `src/data/questions.ts`.
-   Give it the next unique ID (`Q02`), audio path, HSK level, prompt, exactly
+2. Add one object to the `hskQuestions` list in `src/data/de3.ts`.
+   Give it the next unique ID, audio path, HSK level, prompt, exactly
    four choices and matching Vietnamese `choiceMeaning` values, correct answer,
    Chinese transcript, matching pinyin lines, matching Vietnamese meaning lines,
    explanation, and matching `vocabs`, `vocabsPinyin`, and `vocabsMeaning` arrays.
@@ -57,13 +56,13 @@ The data currently defines Q01. Add one record for every additional question.
    `HSK-Q02-Vertical` automatically. Repeat the same steps for Q03, Q04, etc.;
    no changes to `Root.tsx` or the shared video template are needed.
 4. Render one question to review it, then use a batch command for all questions.
-   The render script discovers each ID and audio path from `questions.ts`.
+   The render script discovers each ID and audio path from `de3.ts`.
 
 Adding an MP3 by itself does not create a finished quiz: the question's text,
-choices, answer, and aligned transcripts are also required in `questions.ts`.
+choices, answer, and aligned transcripts are also required in `de3.ts`.
 The single-video render command accepts IDs from Q01 through Q99.
 
-Each question's audio path is set in `src/data/questions.ts`; the current audio
+Each question's audio path is set in `src/data/de3.ts`; the current audio
 is `public/audio/hsk/tinhgiangtinhluyenhsk5/de3/1.01.MP3`. Its recording should
 match the Chinese transcript lines in that file. Shared intros are configured
 there as well: `intro1.MP3` then `intro2.MP3`. The thinking sound is
@@ -78,8 +77,9 @@ followed by vocabulary cards with Chinese, pinyin, and Vietnamese meanings.
 
 Remotion reads the actual durations of both intros and the question recording.
 It sets the composition length to both full intros, two full plays of the
-question audio, the complete countdown audio, seven seconds to review, and four
-seconds per vocabulary item. Each pinyin line is paired with its Chinese transcript.
+question audio, the complete countdown audio, the three-second answer reveal,
+the five-second vocabulary phase, and at least six seconds for the outro. Each
+pinyin line is paired with its Chinese transcript.
 
 Render a trial video for a newly added question before batch rendering:
 
@@ -88,7 +88,7 @@ npm.cmd run render:hsk:one -- Q02 landscape
 ```
 
 Use `vertical` instead of `landscape` for the vertical version. The script reads
-the available question IDs and audio paths from `questions.ts`, then checks the
+the available question IDs and audio paths from `de3.ts`, then checks the
 requested audio file before rendering.
 
 Render all currently defined landscape videos, all vertical videos, or both sets:
@@ -101,7 +101,7 @@ npm.cmd run render:hsk:all
 
 Videos are written to `out/landscape/HSK-Q01.mp4` and
 `out/vertical/HSK-Q01.mp4`. Additional files are generated for every other
-question defined in `src/data/questions.ts`.
+question defined in `src/data/de3.ts`.
 
 ## Docs
 

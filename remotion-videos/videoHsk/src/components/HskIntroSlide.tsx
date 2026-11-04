@@ -1,5 +1,5 @@
 import { AbsoluteFill, Img, staticFile, useVideoConfig } from "remotion";
-import type { HskQuestion } from "../data/questions";
+import type { HskQuestion } from "../data/de3";
 import { HSK_THEME } from "../styles/hskTheme";
 
 export const HskIntroSlide: React.FC<{ question: HskQuestion }> = ({
