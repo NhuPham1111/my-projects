@@ -78,8 +78,9 @@ followed by vocabulary cards with Chinese, pinyin, and Vietnamese meanings.
 Remotion reads the actual durations of both intros and the question recording.
 It sets the composition length to both full intros, two full plays of the
 question audio, the complete countdown audio, the three-second answer reveal,
-the five-second vocabulary phase, and at least six seconds for the outro. Each
-pinyin line is paired with its Chinese transcript.
+the five-second vocabulary phase, and the closing card. Outro audio starts with
+the vocabulary phase; the video ends when that audio finishes, without adding
+the vocabulary duration again. Each pinyin line is paired with its Chinese transcript.
 
 Render a trial video for a newly added question before batch rendering:
 

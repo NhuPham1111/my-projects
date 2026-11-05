@@ -29,19 +29,19 @@ export const HskQuestionAndChoices: React.FC<{
           模拟试卷{question.test}|第一部分|第
           {convertChineseNumber(question.id)}题
         </h1>
-        <p
-          style={{
-            margin: 0,
-            textAlign: "left",
-            fontSize: layout.promptFontSize,
-            color: HSK_THEME.colors.prompt,
-            paddingTop: "15px",
-            fontWeight: 600,
-          }}
-        >
-          Câu {question.prompt}
-        </p>
       </div>
+      <p
+        style={{
+          margin: 0,
+          textAlign: "left",
+          fontSize: layout.promptFontSize,
+          color: HSK_THEME.colors.prompt,
+          padding: "5px",
+          fontWeight: 600,
+        }}
+      >
+        Câu {question.prompt}
+      </p>
       <div
         style={{
           display: "grid",

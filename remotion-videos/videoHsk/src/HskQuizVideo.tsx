@@ -18,14 +18,13 @@ import { HSK_THEME } from "./styles/hskTheme";
 import { getHskPanelSurface } from "./styles/hskStyles";
 
 export const FPS = 30;
-export const REVEAL_SECONDS = 3;
-export const REVEAL_FRAMES = REVEAL_SECONDS * FPS;
+export const REVEAL_SECONDS = 4; // Hiển thị trong 3 giây
+export const REVEAL_FRAMES = REVEAL_SECONDS * FPS; // Đổi sang số frame 4x30 = 120 frame
 export const VOCABULARY_DURATION_SECONDS = 5;
 export const VOCABULARY_DURATION_FRAMES = VOCABULARY_DURATION_SECONDS * FPS;
 export const COUNTDOWN_AUDIO = "audio/sfx/countdownTimer.MP3";
 export const CORRECT_AUDIO = "audio/sfx/correctSound.MP3";
 export const OUTRO_AUDIO = "audio/sfx/outro.MP3";
-export const OUTRO_MIN_SECONDS = 6;
 
 export type HskQuizVideoProps = {
   readonly question: HskQuestion;
@@ -78,8 +77,8 @@ const AudioWaveform: React.FC<{ vertical: boolean }> = ({ vertical }) => {
           <div
             key={index}
             style={{
-              width: vertical ? 8 : 6,
-              height: 16 + wave * (vertical ? 54 : 44),
+              width: vertical ? 7 : 8,
+              height: 16 + wave * (vertical ? 40 : 44),
               borderRadius: 8,
               backgroundColor: HSK_THEME.colors.wave,
               opacity: 0.45 + wave * 0.55,
@@ -198,6 +197,8 @@ const PhasePanel: React.FC<{
                   fontSize: layout.transcriptFontSize,
                   lineHeight: 1.4,
                   letterSpacing: 2,
+                  fontWeight: 500,
+                  fontFamily: HSK_THEME.fonts.header,
                   color: isQuestionTranscriptLine(
                     line,
                     question.vietnameseMeaning[index],
@@ -399,7 +400,7 @@ export const HskQuizVideo: React.FC<HskQuizVideoProps> = ({
       <Sequence
         from={outroAudioStartsAt}
         durationInFrames={outroAudioDurationInFrames}
-        name="Thank you and follow chime"
+        name="Thank you and follow Ami"
       >
         <Audio src={staticFile(OUTRO_AUDIO)} volume={0.38} />
       </Sequence>

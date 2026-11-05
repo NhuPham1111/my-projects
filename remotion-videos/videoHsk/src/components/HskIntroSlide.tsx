@@ -125,6 +125,7 @@ export const HskIntroSlide: React.FC<{ question: HskQuestion }> = ({
               color: HSK_THEME.colors.introGold,
               fontSize: vertical ? 56 : 44,
               fontWeight: 700,
+              fontFamily: HSK_THEME.fonts.vietnamese,
             }}
           >
             ĐỀ THI MÔ PHỎNG{" "}

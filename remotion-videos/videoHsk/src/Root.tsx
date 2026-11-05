@@ -8,10 +8,8 @@ import {
   COUNTDOWN_AUDIO,
   CORRECT_AUDIO,
   OUTRO_AUDIO,
-  OUTRO_MIN_SECONDS,
   HskQuizVideo,
   REVEAL_FRAMES,
-  VOCABULARY_DURATION_FRAMES,
   type HskQuizVideoProps,
 } from "./HskQuizVideo";
 
@@ -114,11 +112,6 @@ const getHskMetadata = async ({ props }: { props: HskQuizVideoProps }) => {
     getAudioDurationInFrames(CORRECT_AUDIO, "audio correct sound"),
     getAudioDurationInFrames(OUTRO_AUDIO, "audio outro follow chime"),
   ]);
-  const outroDurationInFrames = Math.max(
-    outroAudioDurationInFrames,
-    OUTRO_MIN_SECONDS * FPS,
-  );
-
   return {
     durationInFrames:
       intro1DurationInFrames +
@@ -126,8 +119,9 @@ const getHskMetadata = async ({ props }: { props: HskQuizVideoProps }) => {
       audioDurationInFrames * 2 +
       countdownDurationInFrames +
       REVEAL_FRAMES +
-      VOCABULARY_DURATION_FRAMES +
-      outroDurationInFrames,
+      // Outro audio starts with vocabulary, so these phases overlap.
+      // End at the audio's last frame instead of adding vocabulary twice.
+      outroAudioDurationInFrames,
     props: {
       ...props,
       intro1DurationInFrames,
