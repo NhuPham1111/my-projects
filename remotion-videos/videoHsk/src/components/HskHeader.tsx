@@ -1,8 +1,10 @@
 import { Img, staticFile } from "remotion";
 import type { HskQuestion } from "../data/de3";
 import { HSK_THEME } from "../styles/hskTheme";
+import type { HskTheme } from "../themes/baseTheme";
 
 type HskHeaderProps = {
+  theme?: HskTheme;
   question: HskQuestion;
   vertical: boolean;
   /** Use the vocabulary title during the final learning phase. */
@@ -10,9 +12,10 @@ type HskHeaderProps = {
 };
 
 /** Keeps the Latin HSK label and its level number evenly aligned. */
-const HskLevelLabel: React.FC<{ level: HskQuestion["level"] }> = ({
-  level,
-}) => (
+const HskLevelLabel: React.FC<{
+  level: HskQuestion["level"];
+  theme: HskTheme;
+}> = ({ level, theme }) => (
   <span
     style={{
       display: "inline-flex",
@@ -20,7 +23,7 @@ const HskLevelLabel: React.FC<{ level: HskQuestion["level"] }> = ({
       gap: "0.2em",
       marginLeft: "0.12em",
       whiteSpace: "nowrap",
-      fontFamily: HSK_THEME.fonts.level,
+      fontFamily: theme.fonts.level,
       letterSpacing: "0.02em",
     }}
   >
@@ -42,10 +45,9 @@ export const HskHeader: React.FC<HskHeaderProps> = ({
   question,
   vertical,
   variant = "brand",
+  theme = HSK_THEME,
 }) => {
-  const layout = vertical
-    ? HSK_THEME.layout.vertical
-    : HSK_THEME.layout.landscape;
+  const layout = vertical ? theme.layout.vertical : theme.layout.landscape;
   const isVocabularyHeader = variant === "vocabulary";
 
   return (
@@ -54,11 +56,11 @@ export const HskHeader: React.FC<HskHeaderProps> = ({
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        backgroundColor: HSK_THEME.colors.panel,
-        fontFamily: HSK_THEME.fonts.header,
-        color: HSK_THEME.colors.white,
+        backgroundColor: theme.colors.panel,
+        fontFamily: theme.fonts.header,
+        color: theme.colors.white,
         padding: layout.headerPadding,
-        border: `2px solid ${HSK_THEME.colors.goldStrong}`,
+        border: `2px solid ${theme.colors.goldStrong}`,
         borderRadius: 100,
         height: layout.headerHeight,
         boxSizing: "border-box",
@@ -81,9 +83,9 @@ export const HskHeader: React.FC<HskHeaderProps> = ({
           flex: 1,
           minWidth: 0,
           textAlign: "center",
-          fontFamily: HSK_THEME.fonts.header,
+          fontFamily: theme.fonts.header,
           padding: isVocabularyHeader ? "0 24px" : 0,
-          color: HSK_THEME.colors.white,
+          color: theme.colors.white,
           fontSize: isVocabularyHeader ? (vertical ? 38 : 44) : undefined,
           fontWeight: isVocabularyHeader ? 800 : undefined,
           lineHeight: 1.25,
@@ -93,7 +95,7 @@ export const HskHeader: React.FC<HskHeaderProps> = ({
           <>
             <div
               style={{
-                fontFamily: HSK_THEME.fonts.chinese,
+                fontFamily: theme.fonts.chinese,
                 fontSize: vertical ? 50 : 56,
                 lineHeight: 1.2,
                 letterSpacing: vertical ? 6 : 12,
@@ -105,7 +107,7 @@ export const HskHeader: React.FC<HskHeaderProps> = ({
             <div
               style={{
                 marginTop: 6,
-                fontFamily: HSK_THEME.fonts.vietnamese,
+                fontFamily: theme.fonts.vietnamese,
                 fontSize: vertical ? 28 : 32,
                 lineHeight: 1.2,
                 letterSpacing: vertical ? 0.5 : 1,
@@ -119,18 +121,18 @@ export const HskHeader: React.FC<HskHeaderProps> = ({
           <>
             <div
               style={{
-                fontFamily: HSK_THEME.fonts.chinese,
+                fontFamily: theme.fonts.chinese,
                 fontSize: vertical ? 55 : 58,
                 fontWeight: 500,
                 letterSpacing: vertical ? 36 : 24,
               }}
             >
               精讲精练
-              <HskLevelLabel level={question.level} />
+              <HskLevelLabel theme={theme} level={question.level} />
             </div>
             <div
               style={{
-                fontFamily: HSK_THEME.fonts.vietnamese,
+                fontFamily: theme.fonts.vietnamese,
                 fontSize: vertical ? 34 : 36,
                 marginTop: 4,
                 letterSpacing: vertical ? 0.5 : 2,
@@ -138,7 +140,8 @@ export const HskHeader: React.FC<HskHeaderProps> = ({
                 fontWeight: 500,
               }}
             >
-              TINH GIẢNG TINH LUYỆN <HskLevelLabel level={question.level} />
+              TINH GIẢNG TINH LUYỆN{" "}
+              <HskLevelLabel theme={theme} level={question.level} />
             </div>
           </>
         )}

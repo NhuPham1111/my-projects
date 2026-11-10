@@ -2,8 +2,11 @@ import { interpolate, useCurrentFrame } from "remotion";
 import type { CSSProperties } from "react";
 import type { HskQuestion } from "../data/de3";
 import { HSK_THEME } from "../styles/hskTheme";
+import type { HskTheme } from "../themes/baseTheme";
 
 type HskVocabularyListProps = {
+  theme?: HskTheme;
+  hideVocabulary?: boolean;
   question: HskQuestion;
   vertical: boolean;
   startFrame: number;
@@ -14,11 +17,11 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
   question,
   vertical,
   startFrame,
+  theme = HSK_THEME,
+  hideVocabulary = false,
 }) => {
   const frame = useCurrentFrame();
-  const layout = vertical
-    ? HSK_THEME.layout.vertical
-    : HSK_THEME.layout.landscape;
+  const layout = vertical ? theme.layout.vertical : theme.layout.landscape;
   const vocabularyCount = question.vocabs.length;
   const explanations = question.explanation ?? [];
   const landscape = !vertical;
@@ -52,10 +55,10 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
         width: "100%",
         boxSizing: "border-box",
         padding: panelPadding,
-        border: `2px solid ${HSK_THEME.colors.paperBorder}`,
+        border: `2px solid ${theme.colors.paperBorder}`,
         borderRadius: 24,
-        backgroundColor: HSK_THEME.colors.page,
-        color: HSK_THEME.colors.ink,
+        backgroundColor: theme.colors.page,
+        color: theme.colors.ink,
         display: "flex",
         flexDirection: "column",
         gap: sectionGap,
@@ -63,16 +66,16 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
     >
       <header
         style={{
-          display: "flex",
+          display: hideVocabulary ? "none" : "flex",
           justifyContent: "space-between",
           alignItems: "center",
           gap: 12,
           padding: `${panelPadding * 0.65}px ${panelPadding}px`,
-          border: `2px solid ${HSK_THEME.colors.explanationBorder}`,
-          borderLeft: `10px solid ${HSK_THEME.colors.explanationAccent}`,
+          border: `2px solid ${theme.colors.explanationBorder}`,
+          borderLeft: `10px solid ${theme.colors.explanationAccent}`,
           borderRadius: 16,
-          backgroundColor: HSK_THEME.colors.explanation,
-          color: HSK_THEME.colors.explanationAccent,
+          backgroundColor: theme.colors.explanation,
+          color: theme.colors.explanationAccent,
           fontSize: landscape
             ? layout.vocabularyTitleFontSize * 0.82
             : layout.vocabularyTitleFontSize,
@@ -84,7 +87,7 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
       </header>
       <div
         style={{
-          display: "grid",
+          display: hideVocabulary ? "none" : "grid",
           // Keep each word on its own row so the two learning columns stay readable.
           gridTemplateColumns: "minmax(0, 1fr)",
           gap: sectionGap,
@@ -97,9 +100,9 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
               ...getRevealStyle(index),
               minWidth: 0,
               padding: panelPadding,
-              border: `1px solid ${HSK_THEME.colors.paperBorder}`,
+              border: `1px solid ${theme.colors.paperBorder}`,
               borderRadius: 16,
-              backgroundColor: HSK_THEME.colors.vocabularyCard,
+              backgroundColor: theme.colors.vocabularyCard,
               display: "grid",
               gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
               alignItems: "center",
@@ -128,7 +131,7 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
               <div
                 style={{
                   fontSize: layout.vocabularyPinyinFontSize * fontScale,
-                  color: HSK_THEME.colors.muted,
+                  color: theme.colors.muted,
                   lineHeight: 1.25,
                 }}
               >
@@ -142,9 +145,9 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
                 fontSize: layout.vocabularyMeaningFontSize * fontScale,
                 lineHeight: 1.6,
                 paddingLeft: layout.sectionGap,
-                borderLeft: `1px solid ${HSK_THEME.colors.paperBorder}`,
+                borderLeft: `1px solid ${theme.colors.paperBorder}`,
                 fontWeight: 600,
-                fontFamily: HSK_THEME.fonts.vietnamese,
+                fontFamily: theme.fonts.vietnamese,
               }}
             >
               {question.vocabsMeaning[index]}
@@ -157,31 +160,29 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
         <section
           aria-label="Grammar explanations"
           style={{
-          padding: panelPadding,
-          border: `2px solid ${HSK_THEME.colors.explanationBorder}`,
-          borderLeft: `10px solid ${HSK_THEME.colors.explanationAccent}`,
-          borderRadius: 18,
-          backgroundColor: HSK_THEME.colors.explanation,
-          display: "grid",
-          gridTemplateColumns:
-            landscape && explanations.length > 1
-              ? "repeat(2, minmax(0, 1fr))"
-              : "minmax(0, 1fr)",
-          gap: sectionGap,
-          color: HSK_THEME.colors.ink,
+            padding: panelPadding,
+            border: `2px solid ${theme.colors.explanationBorder}`,
+            borderLeft: `10px solid ${theme.colors.explanationAccent}`,
+            borderRadius: 18,
+            backgroundColor: theme.colors.explanation,
+            display: "grid",
+            gridTemplateColumns:
+              landscape && explanations.length > 1
+                ? "repeat(2, minmax(0, 1fr))"
+                : "minmax(0, 1fr)",
+            gap: sectionGap,
+            color: theme.colors.ink,
           }}
         >
           <div
             style={{
-            color: HSK_THEME.colors.explanationAccent,
-            fontSize: landscape
-              ? layout.vocabularyTitleFontSize * 0.9
-              : layout.vocabularyTitleFontSize,
-            fontWeight: 800,
-            gridColumn:
-              landscape && explanations.length > 1
-                ? "1 / -1"
-                : undefined,
+              color: theme.colors.explanationAccent,
+              fontSize: landscape
+                ? layout.vocabularyTitleFontSize * 0.9
+                : layout.vocabularyTitleFontSize,
+              fontWeight: 800,
+              gridColumn:
+                landscape && explanations.length > 1 ? "1 / -1" : undefined,
             }}
           >
             Cấu trúc & Mẫu câu
@@ -190,65 +191,65 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
             <article
               key={`${question.id}-explanation-${index}`}
               style={{
-              ...getRevealStyle(vocabularyCount + index),
-              padding: landscape ? 10 : layout.panelPadding * 0.75,
-              border: `1px solid ${HSK_THEME.colors.explanationBorder}`,
-              borderRadius: 14,
-              backgroundColor: HSK_THEME.colors.vocabularyCard,
-              display: "flex",
-              flexDirection: "column",
-              gap: landscape ? 5 : 8,
+                ...getRevealStyle(vocabularyCount + index),
+                padding: landscape ? 10 : layout.panelPadding * 0.75,
+                border: `1px solid ${theme.colors.explanationBorder}`,
+                borderRadius: 14,
+                backgroundColor: theme.colors.vocabularyCard,
+                display: "flex",
+                flexDirection: "column",
+                gap: landscape ? 5 : 8,
               }}
             >
-            {/* <div
+              {/* <div
               style={{
-                color: HSK_THEME.colors.explanationAccent,
+                color: theme.colors.explanationAccent,
                 fontSize: explanationFontSize,
                 fontWeight: 800,
               }}
             >
               Cấu trúc {index + 1}
             </div> */}
-            <div
-              style={{
-                fontSize: explanationFontSize,
-                lineHeight: 1.6,
-                fontWeight: 600,
-                color: HSK_THEME.colors.transcriptQuestion,
-              }}
-            >
-              <strong> {index + 1}. </strong> {item.structure}
-            </div>
-            <div
-              style={{
-                fontSize: layout.vocabularyMeaningFontSize,
-                lineHeight: 1.35,
-                fontWeight: 600,
-              }}
-            >
-              <strong>Ví dụ:</strong> {item.example}
-            </div>
-            <div
-              style={{
-                fontSize: landscape
-                  ? layout.vocabularyPinyinFontSize * 0.58
-                  : layout.vocabularyPinyinFontSize * 0.75,
-                lineHeight: 1.3,
-                color: HSK_THEME.colors.muted,
-              }}
-            >
-              {item.examplePinyin}
-            </div>
-            <div
-              style={{
-                fontSize: explanationFontSize,
-                lineHeight: 1.3,
-                fontStyle: "italic",
-                fontWeight: 400,
-              }}
-            >
-              {item.exampleMeaning}
-            </div>
+              <div
+                style={{
+                  fontSize: explanationFontSize,
+                  lineHeight: 1.6,
+                  fontWeight: 600,
+                  color: theme.colors.transcriptQuestion,
+                }}
+              >
+                <strong> {index + 1}. </strong> {item.structure}
+              </div>
+              <div
+                style={{
+                  fontSize: layout.vocabularyMeaningFontSize,
+                  lineHeight: 1.35,
+                  fontWeight: 600,
+                }}
+              >
+                <strong>Ví dụ:</strong> {item.example}
+              </div>
+              <div
+                style={{
+                  fontSize: landscape
+                    ? layout.vocabularyPinyinFontSize * 0.58
+                    : layout.vocabularyPinyinFontSize * 0.75,
+                  lineHeight: 1.3,
+                  color: theme.colors.muted,
+                }}
+              >
+                {item.examplePinyin}
+              </div>
+              <div
+                style={{
+                  fontSize: explanationFontSize,
+                  lineHeight: 1.3,
+                  fontStyle: "italic",
+                  fontWeight: 400,
+                }}
+              >
+                {item.exampleMeaning}
+              </div>
             </article>
           ))}
         </section>

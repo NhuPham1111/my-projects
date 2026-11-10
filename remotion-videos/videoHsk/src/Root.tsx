@@ -2,6 +2,10 @@ import { getAudioDurationInSeconds } from "@remotion/media-utils";
 import { Fragment } from "react";
 import { Composition, Folder, staticFile } from "remotion";
 import { hskIntroAudio, hskQuestions } from "./data/de3";
+import { HskCompilation } from "./HskCompilation";
+import { de3CompilationConfig } from "./compilation/config";
+import { calculateCompilationMetadata } from "./compilation/timeline";
+import { de3Theme } from "./themes/de3Theme";
 //1. Import các thành phần cần dùng
 import {
   FPS,
@@ -141,31 +145,65 @@ export const RemotionRoot: React.FC = () => {
   }
 
   return (
-    <Folder name="HSK-Listening-Quiz">
-      {hskQuestions.map((question) => (
-        <Fragment key={question.id}>
-          {FORMATS.map((format) => {
-            const compositionId = `HSK-${question.id}-${format.name}`;
+    <>
+      <Folder name="HSK-Compilation">
+        <Composition
+          id="HskCompilation-Landscape"
+          component={HskCompilation}
+          width={1920}
+          height={1080}
+          fps={30}
+          durationInFrames={30}
+          defaultProps={{
+            questions: hskQuestions,
+            theme: de3Theme,
+            config: de3CompilationConfig,
+            timeline: null,
+          }}
+          calculateMetadata={calculateCompilationMetadata}
+        />
+        <Composition
+          id="HskCompilation-Portrait"
+          component={HskCompilation}
+          width={1080}
+          height={1920}
+          fps={30}
+          durationInFrames={30}
+          defaultProps={{
+            questions: hskQuestions,
+            theme: de3Theme,
+            config: de3CompilationConfig,
+            timeline: null,
+          }}
+          calculateMetadata={calculateCompilationMetadata}
+        />
+      </Folder>
+      <Folder name="HSK-Listening-Quiz">
+        {hskQuestions.map((question) => (
+          <Fragment key={question.id}>
+            {FORMATS.map((format) => {
+              const compositionId = `HSK-${question.id}-${format.name}`;
 
-            return (
-            <Composition
-              key={compositionId}
-              id={compositionId}
-              component={HskQuizVideo}
-              durationInFrames={FPS * 30}
-              fps={FPS}
-              width={format.width}
-              height={format.height}
-              defaultProps={{
-                question,
-                ...DEFAULT_DURATIONS,
-              }}
-              calculateMetadata={getHskMetadata}
-            />
-            );
-          })}
-        </Fragment>
-      ))}
-    </Folder>
+              return (
+                <Composition
+                  key={compositionId}
+                  id={compositionId}
+                  component={HskQuizVideo}
+                  durationInFrames={FPS * 30}
+                  fps={FPS}
+                  width={format.width}
+                  height={format.height}
+                  defaultProps={{
+                    question,
+                    ...DEFAULT_DURATIONS,
+                  }}
+                  calculateMetadata={getHskMetadata}
+                />
+              );
+            })}
+          </Fragment>
+        ))}
+      </Folder>
+    </>
   );
 };

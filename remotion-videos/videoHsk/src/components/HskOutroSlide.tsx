@@ -9,17 +9,17 @@ import {
   useVideoConfig,
 } from "remotion";
 import { HSK_THEME } from "../styles/hskTheme";
+import type { HskTheme } from "../themes/baseTheme";
 
 /** Shared end card shown after the vocabulary section in every video. */
-export const HskOutroSlide: React.FC<{ startFrame: number }> = ({
-  startFrame,
-}) => {
+export const HskOutroSlide: React.FC<{
+  startFrame: number;
+  theme?: HskTheme;
+}> = ({ startFrame, theme = HSK_THEME }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
   const vertical = height > width;
-  const layout = vertical
-    ? HSK_THEME.layout.vertical
-    : HSK_THEME.layout.landscape;
+  const layout = vertical ? theme.layout.vertical : theme.layout.landscape;
   const localFrame = frame - startFrame;
   const seconds = localFrame / fps;
   const clamp = {
@@ -33,15 +33,10 @@ export const HskOutroSlide: React.FC<{ startFrame: number }> = ({
           ...clamp,
           easing: Easing.in(Easing.cubic),
         })
-      : interpolate(
-          seconds,
-          [0.55, 0.78, 1, 1.23, 1.5],
-          [20, -34, 10, -8, 0],
-          {
-            ...clamp,
-            easing: Easing.out(Easing.quad),
-          },
-        );
+      : interpolate(seconds, [0.55, 0.78, 1, 1.23, 1.5], [20, -34, 10, -8, 0], {
+          ...clamp,
+          easing: Easing.out(Easing.quad),
+        });
   const arrowBounce = Math.sin(localFrame / 8) * (vertical ? 7 : 5);
   const ctaSpring = spring({
     frame: localFrame - 30,
@@ -53,10 +48,10 @@ export const HskOutroSlide: React.FC<{ startFrame: number }> = ({
     <AbsoluteFill
       style={{
         backgroundImage: vertical
-          ? HSK_THEME.backgrounds.vertical
-          : HSK_THEME.backgrounds.landscape,
-        color: HSK_THEME.colors.ink,
-        fontFamily: HSK_THEME.fonts.vietnamese,
+          ? theme.backgrounds.vertical
+          : theme.backgrounds.landscape,
+        color: theme.colors.ink,
+        fontFamily: theme.fonts.vietnamese,
         alignItems: "center",
         justifyContent: "center",
         padding: vertical ? "8%" : "5% 10%",
@@ -68,7 +63,7 @@ export const HskOutroSlide: React.FC<{ startFrame: number }> = ({
         style={{
           position: "absolute",
           inset: vertical ? "28% 14%" : "24% 15%",
-          border: `2px solid ${HSK_THEME.colors.gold}`,
+          border: `2px solid ${theme.colors.gold}`,
           borderRadius: vertical ? 42 : 36,
           backgroundColor: "rgba(255, 253, 248, 0.3)",
           boxShadow: "0 18px 50px rgba(61, 54, 27, 0.16)",
@@ -103,9 +98,9 @@ export const HskOutroSlide: React.FC<{ startFrame: number }> = ({
             style={{
               position: "absolute",
               inset: -12,
-              border: `3px solid ${HSK_THEME.colors.gold}`,
+              border: `3px solid ${theme.colors.gold}`,
               borderRadius: "50%",
-              boxShadow: `0 0 24px ${HSK_THEME.colors.gold}`,
+              boxShadow: `0 0 24px ${theme.colors.gold}`,
               opacity: interpolate(
                 seconds,
                 [0.53, 0.59, 1.16],
@@ -123,7 +118,7 @@ export const HskOutroSlide: React.FC<{ startFrame: number }> = ({
               height: "100%",
               objectFit: "contain",
               borderRadius: "50%",
-              backgroundColor: HSK_THEME.colors.white,
+              backgroundColor: theme.colors.white,
               boxShadow: "0 5px 18px rgba(61, 54, 27, 0.15)",
               opacity: interpolate(seconds, [0.11, 0.16], [0, 1], clamp),
               transform: `translateY(${logoY}px) rotate(${interpolate(
@@ -150,7 +145,7 @@ export const HskOutroSlide: React.FC<{ startFrame: number }> = ({
         <div
           style={{
             maxWidth: 1050,
-            color: HSK_THEME.colors.ink,
+            color: theme.colors.ink,
             fontSize: layout.outroTitleFontSize,
             lineHeight: 1.25,
             fontWeight: 800,
@@ -169,7 +164,7 @@ export const HskOutroSlide: React.FC<{ startFrame: number }> = ({
         <div
           style={{
             maxWidth: 1050,
-            color: HSK_THEME.colors.muted,
+            color: theme.colors.muted,
             fontSize: layout.outroSubtitleFontSize,
             lineHeight: 1.4,
             fontWeight: 600,
@@ -201,7 +196,7 @@ export const HskOutroSlide: React.FC<{ startFrame: number }> = ({
           <path
             d="M32 7v37M18 32l14 14 14-14"
             fill="none"
-            stroke={HSK_THEME.colors.header}
+            stroke={theme.colors.header}
             strokeWidth="7"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -216,9 +211,9 @@ export const HskOutroSlide: React.FC<{ startFrame: number }> = ({
             gap: 14,
             padding: vertical ? "20px 44px" : "15px 38px",
             borderRadius: 999,
-            backgroundColor: HSK_THEME.colors.panel,
-            color: HSK_THEME.colors.white,
-            border: `2px solid ${HSK_THEME.colors.gold}`,
+            backgroundColor: theme.colors.panel,
+            color: theme.colors.white,
+            border: `2px solid ${theme.colors.gold}`,
             boxShadow: "0 8px 0 rgba(61, 80, 21, 0.18)",
             fontSize: layout.outroButtonFontSize,
             lineHeight: 1.1,
@@ -231,10 +226,7 @@ export const HskOutroSlide: React.FC<{ startFrame: number }> = ({
             scale: `${0.82 + ctaSpring * 0.18}`,
           }}
         >
-          <span
-            aria-hidden="true"
-            style={{ color: HSK_THEME.colors.introGold }}
-          >
+          <span aria-hidden="true" style={{ color: theme.colors.introGold }}>
             ♥
           </span>
           Follow me

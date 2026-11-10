@@ -1,10 +1,13 @@
 import { AbsoluteFill, Img, staticFile, useVideoConfig } from "remotion";
 import type { HskQuestion } from "../data/de3";
 import { HSK_THEME } from "../styles/hskTheme";
+import type { HskTheme } from "../themes/baseTheme";
 
-export const HskIntroSlide: React.FC<{ question: HskQuestion }> = ({
-  question,
-}) => {
+export const HskIntroSlide: React.FC<{
+  question: HskQuestion;
+  theme?: HskTheme;
+  compilationTitle?: string;
+}> = ({ question, theme = HSK_THEME, compilationTitle }) => {
   const { width, height } = useVideoConfig();
   const vertical = height > width;
 
@@ -12,10 +15,14 @@ export const HskIntroSlide: React.FC<{ question: HskQuestion }> = ({
     <AbsoluteFill
       style={{
         backgroundColor: vertical
-          ? HSK_THEME.backgrounds.vertical
-          : HSK_THEME.backgrounds.landscape,
-        fontFamily: HSK_THEME.fonts.intro,
-        color: HSK_THEME.colors.introText,
+          ? theme.backgrounds.vertical
+          : theme.backgrounds.landscape,
+        backgroundImage: compilationTitle
+          ? `url("${staticFile(theme.backgrounds[vertical ? "vertical" : "landscape"])}")`
+          : undefined,
+        backgroundSize: "cover",
+        fontFamily: theme.fonts.intro,
+        color: theme.colors.introText,
       }}
     >
       {/* Intro area: the central brown title band. */}
@@ -26,7 +33,7 @@ export const HskIntroSlide: React.FC<{ question: HskQuestion }> = ({
           left: 0,
           width: "100%",
           height: vertical ? "49.2%" : "70%",
-          backgroundColor: HSK_THEME.colors.introBand,
+          backgroundColor: theme.colors.introBand,
           display: "flex",
           justifyContent: "center",
         }}
@@ -42,7 +49,7 @@ export const HskIntroSlide: React.FC<{ question: HskQuestion }> = ({
               top: vertical ? "9.5%" : "10%",
               width: vertical ? "85%" : "64%",
               height: vertical ? "21%" : "23%",
-              border: `${vertical ? 3 : 2}px solid ${HSK_THEME.colors.gold}`,
+              border: `${vertical ? 3 : 2}px solid ${theme.colors.gold}`,
               borderRadius: 999,
               display: "flex",
               alignItems: "center",
@@ -70,7 +77,9 @@ export const HskIntroSlide: React.FC<{ question: HskQuestion }> = ({
                 }}
               >
                 精讲精练 HSK
-                <span style={{ fontFamily: "ui-sans-serif" }}>5</span>
+                <span style={{ fontFamily: "ui-sans-serif" }}>
+                  {compilationTitle ? question.level : 5}
+                </span>
               </div>
               <div
                 style={{
@@ -82,7 +91,9 @@ export const HskIntroSlide: React.FC<{ question: HskQuestion }> = ({
                 }}
               >
                 TINH GIẢNG TINH LUYỆN HSK
-                <span style={{ fontFamily: "ui-sans-serif" }}>5</span>
+                <span style={{ fontFamily: "ui-sans-serif" }}>
+                  {compilationTitle ? question.level : 5}
+                </span>
               </div>
             </div>
           </div>
@@ -94,13 +105,16 @@ export const HskIntroSlide: React.FC<{ question: HskQuestion }> = ({
               top: vertical ? "36.5%" : "40%",
               width: "100%",
               textAlign: "center",
-              color: HSK_THEME.colors.introGold,
+              color: theme.colors.introGold,
               fontSize: vertical ? 86 : 64,
               fontWeight: 700,
               letterSpacing: vertical ? 14 : 8,
             }}
           >
-            模拟试卷<span style={{ fontFamily: "ui-sans-serif" }}>3</span>
+            模拟试卷
+            <span style={{ fontFamily: "ui-sans-serif" }}>
+              {compilationTitle ? question.test : 3}
+            </span>
           </div>
           <div
             style={{
@@ -122,14 +136,16 @@ export const HskIntroSlide: React.FC<{ question: HskQuestion }> = ({
               top: vertical ? "62%" : "64%",
               width: "100%",
               textAlign: "center",
-              color: HSK_THEME.colors.introGold,
+              color: theme.colors.introGold,
               fontSize: vertical ? 56 : 44,
               fontWeight: 700,
-              fontFamily: HSK_THEME.fonts.vietnamese,
+              fontFamily: theme.fonts.vietnamese,
             }}
           >
             ĐỀ THI MÔ PHỎNG{" "}
-            <span style={{ fontFamily: "ui-sans-serif" }}>3</span>
+            <span style={{ fontFamily: "ui-sans-serif" }}>
+              {compilationTitle ? question.test : 3}
+            </span>
           </div>
           <div
             style={{
@@ -153,21 +169,23 @@ export const HskIntroSlide: React.FC<{ question: HskQuestion }> = ({
           position: "absolute",
           // Center the question badge on the same canvas axis as the header.
           left: "50%",
+          width: compilationTitle ? "80%" : undefined,
+          textAlign: "center",
           transform: "translateX(-50%)",
           bottom: vertical ? "26%" : "7%",
           padding: vertical ? "10px 22px" : "8px 18px",
-          border: `2px solid ${HSK_THEME.colors.gold}`,
+          border: `2px solid ${theme.colors.gold}`,
           borderRadius: 999,
-          backgroundColor: HSK_THEME.colors.introBand,
-          color: HSK_THEME.colors.introText,
+          backgroundColor: theme.colors.introBand,
+          color: theme.colors.introText,
           fontSize: vertical ? 42 : 30,
           fontWeight: 700,
-          fontFamily: HSK_THEME.fonts.vietnamese,
+          fontFamily: theme.fonts.vietnamese,
           lineHeight: 1.2,
           boxShadow: "0 4px 14px rgba(56, 39, 29, 0.2)",
         }}
       >
-        Câu {question.prompt}
+        {compilationTitle ?? `Câu ${question.prompt}`}
       </div>
     </AbsoluteFill>
   );

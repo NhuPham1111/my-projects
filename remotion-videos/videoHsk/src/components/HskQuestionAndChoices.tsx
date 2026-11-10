@@ -1,41 +1,53 @@
 import { convertChineseNumber, type HskQuestion } from "../data/de3";
 import { HSK_THEME } from "../styles/hskTheme";
+import type { HskTheme } from "../themes/baseTheme";
 
 /** Reusable question and four-choice area; highlights the answer only at reveal. */
 export const HskQuestionAndChoices: React.FC<{
+  theme?: HskTheme;
+  showExamTitle?: boolean;
+  compactStudyLayout?: boolean;
   question: HskQuestion;
   vertical: boolean;
   revealAnswer: boolean;
   showMeanings: boolean;
-}> = ({ question, vertical, revealAnswer, showMeanings }) => {
-  const layout = vertical
-    ? HSK_THEME.layout.vertical
-    : HSK_THEME.layout.landscape;
+}> = ({
+  question,
+  vertical,
+  revealAnswer,
+  showMeanings,
+  theme = HSK_THEME,
+  showExamTitle = true,
+  compactStudyLayout = false,
+}) => {
+  const layout = vertical ? theme.layout.vertical : theme.layout.landscape;
 
   return (
     <>
-      <div style={{ paddingBottom: layout.mainGap }}>
-        <h1
-          style={{
-            margin: 0,
-            textAlign: "center",
-            fontSize: layout.headingFontSize,
-            fontFamily: HSK_THEME.fonts.chinese,
-            lineHeight: 1.6,
-            color: HSK_THEME.colors.textLight,
-            letterSpacing: "8px",
-          }}
-        >
-          模拟试卷{question.test}|第一部分|第
-          {convertChineseNumber(question.id)}题
-        </h1>
-      </div>
+      {showExamTitle && (
+        <div style={{ paddingBottom: layout.mainGap }}>
+          <h1
+            style={{
+              margin: 0,
+              textAlign: "center",
+              fontSize: layout.headingFontSize,
+              fontFamily: theme.fonts.chinese,
+              lineHeight: 1.6,
+              color: theme.colors.textLight,
+              letterSpacing: "8px",
+            }}
+          >
+            模拟试卷{question.test}|第一部分|第
+            {convertChineseNumber(question.id)}题
+          </h1>
+        </div>
+      )}
       <p
         style={{
           margin: 0,
           textAlign: "left",
           fontSize: layout.promptFontSize,
-          color: HSK_THEME.colors.prompt,
+          color: theme.colors.prompt,
           padding: "5px",
           fontWeight: 600,
         }}
@@ -62,36 +74,45 @@ export const HskQuestionAndChoices: React.FC<{
                   ? "minmax(0, 1.2fr) minmax(0, 1fr)"
                   : undefined,
                 alignItems: "center",
-                gap: 16,
-                padding: vertical ? "10px 18px" : "10px 20px",
+                gap: compactStudyLayout ? 12 : 16,
+                padding: compactStudyLayout
+                  ? "6px 14px"
+                  : vertical
+                    ? "10px 18px"
+                    : "10px 20px",
                 borderRadius: 16,
-                border: `2px solid ${correct ? HSK_THEME.colors.successBorder : HSK_THEME.colors.cardBorder}`,
+                border: `2px solid ${correct ? theme.colors.successBorder : theme.colors.cardBorder}`,
                 backgroundColor: correct
-                  ? HSK_THEME.colors.success
-                  : HSK_THEME.colors.card,
+                  ? theme.colors.success
+                  : theme.colors.card,
                 boxSizing: "border-box",
-                fontSize: layout.choiceFontSize,
-                fontFamily: HSK_THEME.fonts.body,
+                fontSize: compactStudyLayout
+                  ? vertical
+                    ? 34
+                    : 30
+                  : layout.choiceFontSize,
+                lineHeight: compactStudyLayout ? 1.2 : undefined,
+                fontFamily: theme.fonts.body,
                 fontWeight: 400,
-                letterSpacing: 2,
+                letterSpacing: compactStudyLayout ? 0 : 2,
                 color: correct
-                  ? HSK_THEME.colors.successText
-                  : HSK_THEME.colors.cardText,
+                  ? theme.colors.successText
+                  : theme.colors.cardText,
               }}
             >
               <div
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 18,
+                  gap: compactStudyLayout ? 12 : 18,
                   minWidth: 0,
                 }}
               >
                 <span
                   style={{
                     color: correct
-                      ? HSK_THEME.colors.successText
-                      : HSK_THEME.colors.cardLabel,
+                      ? theme.colors.successText
+                      : theme.colors.cardLabel,
                     fontWeight: 700,
                     flexShrink: 0,
                   }}
@@ -106,15 +127,33 @@ export const HskQuestionAndChoices: React.FC<{
                     minWidth: 0,
                   }}
                 >
-                  <span>{choice}</span>
+                  <span
+                    style={{
+                      fontFamily: compactStudyLayout
+                        ? theme.fonts.chinese
+                        : undefined,
+                      fontWeight: compactStudyLayout ? 500 : undefined,
+                    }}
+                  >
+                    {choice}
+                  </span>
                   {showMeanings && (
                     <span
                       style={{
                         color: correct
-                          ? HSK_THEME.colors.successText
-                          : HSK_THEME.colors.muted,
-                        fontSize: vertical ? 26 : 20,
-                        lineHeight: 1.2,
+                          ? theme.colors.successText
+                          : theme.colors.muted,
+                        fontSize: compactStudyLayout
+                          ? vertical
+                            ? 24
+                            : 22
+                          : vertical
+                            ? 26
+                            : 20,
+                        fontFamily: compactStudyLayout
+                          ? theme.fonts.vietnamese
+                          : undefined,
+                        lineHeight: compactStudyLayout ? 1.25 : 1.2,
                       }}
                     >
                       ({question.choicePinyin[index]})
@@ -127,13 +166,19 @@ export const HskQuestionAndChoices: React.FC<{
                   style={{
                     minWidth: 0,
                     paddingLeft: vertical ? 16 : 20,
-                    borderLeft: `1px solid ${correct ? HSK_THEME.colors.successBorder : HSK_THEME.colors.cardBorder}`,
+                    borderLeft: `1px solid ${correct ? theme.colors.successBorder : theme.colors.cardBorder}`,
                     color: correct
-                      ? HSK_THEME.colors.successText
-                      : HSK_THEME.colors.muted,
-                    fontSize: vertical ? 32 : 30,
-                    fontWeight: 600,
-                    fontFamily: HSK_THEME.fonts.vietnamese,
+                      ? theme.colors.successText
+                      : theme.colors.muted,
+                    fontSize: compactStudyLayout
+                      ? vertical
+                        ? 28
+                        : 26
+                      : vertical
+                        ? 32
+                        : 30,
+                    fontWeight: compactStudyLayout ? 400 : 600,
+                    fontFamily: theme.fonts.vietnamese,
                     lineHeight: 1.4,
                   }}
                 >
