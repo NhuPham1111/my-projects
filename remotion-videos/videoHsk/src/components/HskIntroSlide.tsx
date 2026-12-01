@@ -1,24 +1,23 @@
 import { AbsoluteFill, Img, staticFile, useVideoConfig } from "remotion";
-import type { HskQuestion } from "../data/de3";
-import { HSK_THEME } from "../styles/hskTheme";
-import type { HskTheme } from "../themes/baseTheme";
+import type { HskQuestion } from "../types/hsk.types";
+import { DEFAULT_HSK_THEME } from "../styles/defaultHskTheme";
+import type { HskTheme } from "../themes/theme.types";
 
 export const HskIntroSlide: React.FC<{
   question: HskQuestion;
   theme?: HskTheme;
   compilationTitle?: string;
-}> = ({ question, theme = HSK_THEME, compilationTitle }) => {
+}> = ({ question, theme = DEFAULT_HSK_THEME, compilationTitle }) => {
   const { width, height } = useVideoConfig();
   const vertical = height > width;
+  const background = theme.backgrounds?.[vertical ? "vertical" : "landscape"];
 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: vertical
-          ? theme.backgrounds.vertical
-          : theme.backgrounds.landscape,
-        backgroundImage: compilationTitle
-          ? `url("${staticFile(theme.backgrounds[vertical ? "vertical" : "landscape"])}")`
+        backgroundColor: background ? undefined : theme.colors.introPage,
+        backgroundImage: compilationTitle && background
+          ? `url("${staticFile(background)}")`
           : undefined,
         backgroundSize: "cover",
         fontFamily: theme.fonts.intro,
@@ -78,7 +77,7 @@ export const HskIntroSlide: React.FC<{
               >
                 精讲精练 HSK
                 <span style={{ fontFamily: "ui-sans-serif" }}>
-                  {compilationTitle ? question.level : 5}
+                  {question.level}
                 </span>
               </div>
               <div
@@ -92,7 +91,7 @@ export const HskIntroSlide: React.FC<{
               >
                 TINH GIẢNG TINH LUYỆN HSK
                 <span style={{ fontFamily: "ui-sans-serif" }}>
-                  {compilationTitle ? question.level : 5}
+                  {question.level}
                 </span>
               </div>
             </div>
@@ -112,9 +111,7 @@ export const HskIntroSlide: React.FC<{
             }}
           >
             模拟试卷
-            <span style={{ fontFamily: "ui-sans-serif" }}>
-              {compilationTitle ? question.test : 3}
-            </span>
+            <span style={{ fontFamily: "ui-sans-serif" }}>{question.test}</span>
           </div>
           <div
             style={{
@@ -143,9 +140,7 @@ export const HskIntroSlide: React.FC<{
             }}
           >
             ĐỀ THI MÔ PHỎNG{" "}
-            <span style={{ fontFamily: "ui-sans-serif" }}>
-              {compilationTitle ? question.test : 3}
-            </span>
+            <span style={{ fontFamily: "ui-sans-serif" }}>{question.test}</span>
           </div>
           <div
             style={{

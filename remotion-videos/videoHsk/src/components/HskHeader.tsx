@@ -1,7 +1,7 @@
 import { Img, staticFile } from "remotion";
-import type { HskQuestion } from "../data/de3";
-import { HSK_THEME } from "../styles/hskTheme";
-import type { HskTheme } from "../themes/baseTheme";
+import type { HskQuestion } from "../types/hsk.types";
+import { DEFAULT_HSK_THEME } from "../styles/defaultHskTheme";
+import type { HskTheme } from "../themes/theme.types";
 
 type HskHeaderProps = {
   theme?: HskTheme;
@@ -45,7 +45,7 @@ export const HskHeader: React.FC<HskHeaderProps> = ({
   question,
   vertical,
   variant = "brand",
-  theme = HSK_THEME,
+  theme = DEFAULT_HSK_THEME,
 }) => {
   const layout = vertical ? theme.layout.vertical : theme.layout.landscape;
   const isVocabularyHeader = variant === "vocabulary";
@@ -74,7 +74,7 @@ export const HskHeader: React.FC<HskHeaderProps> = ({
           height: layout.headerLogoSize,
           objectFit: "contain",
           scale: layout.headerLogoScale,
-          translate: vertical ? "6px 0px" : "-8px 0px",
+          translate: vertical ? "16px 0px" : "-8px 0",
           flexShrink: 0,
         }}
       />

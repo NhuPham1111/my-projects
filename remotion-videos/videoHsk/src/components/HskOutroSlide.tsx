@@ -8,17 +8,18 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
-import { HSK_THEME } from "../styles/hskTheme";
-import type { HskTheme } from "../themes/baseTheme";
+import { DEFAULT_HSK_THEME } from "../styles/defaultHskTheme";
+import type { HskTheme } from "../themes/theme.types";
 
 /** Shared end card shown after the vocabulary section in every video. */
 export const HskOutroSlide: React.FC<{
   startFrame: number;
   theme?: HskTheme;
-}> = ({ startFrame, theme = HSK_THEME }) => {
+}> = ({ startFrame, theme = DEFAULT_HSK_THEME }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
   const vertical = height > width;
+  const background = theme.backgrounds?.[vertical ? "vertical" : "landscape"];
   const layout = vertical ? theme.layout.vertical : theme.layout.landscape;
   const localFrame = frame - startFrame;
   const seconds = localFrame / fps;
@@ -47,9 +48,7 @@ export const HskOutroSlide: React.FC<{
   return (
     <AbsoluteFill
       style={{
-        backgroundImage: vertical
-          ? theme.backgrounds.vertical
-          : theme.backgrounds.landscape,
+        backgroundColor: background ? undefined : DEFAULT_HSK_THEME.colors.page,
         color: theme.colors.ink,
         fontFamily: theme.fonts.vietnamese,
         alignItems: "center",

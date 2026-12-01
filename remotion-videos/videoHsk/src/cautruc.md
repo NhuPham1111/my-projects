@@ -1,253 +1,348 @@
-# Cấu trúc và hướng dẫn vận hành videoHsk
+# Cấu trúc và hướng dẫn videoHsk
 
-Cập nhật theo mã nguồn đã rà soát ngày **2026-11-10**. Đây là hướng dẫn của phiên bản hiện tại; mục tiêu/quy tắc bảo trì trong `plan.md`, prompt tái tạo dự án trong `task.md`.
+Cập nhật **30/11/2026 (Asia/Saigon)**. VideoHSK tạo video luyện nghe HSK 5. Part 1 hiện có Đề 1, 2, 3 (20 câu mỗi đề) và Đề 4 (2 câu), tổng **132 composition**. Xem [plan.md](plan.md) để biết trạng thái và kết quả kiểm tra.
 
-## 1. Công nghệ và khởi chạy
+## Đọc nhanh dự án
 
-- React 19.2.3, TypeScript 5.9.3, Remotion và các package @remotion cùng phiên bản 4.0.540.
-- Node theo `package.json`: `^20.19.0 || ^22.13.0 || >=24`.
-- TypeScript strict, `noEmit`, `noUnusedLocals`; script lint chạy cả ESLint và TypeScript.
-- `remotion.config.ts`: Rspack, frame JPEG, cho ghi đè output. Cấu hình CLI không tự áp dụng khi gọi renderer bằng Node API.
-- Không dùng CSS framework. Dữ liệu, styles và hoạt ảnh được viết bằng TypeScript/React.
+VideoHSK dùng React và Remotion để tạo hai loại video luyện nghe HSK. **Quiz** dựng một câu. **Compilation** dựng phần nghe của cả đề, sau đó phát lại để chữa bài và ôn tập. Mỗi loại có bản ngang và dọc. Một **composition** là một video đã đăng ký với Remotion, có ID, kích thước, FPS và thời lượng.
 
-Chạy trong thư mục `my-projects/remotion-videos/videoHsk`:
+```mermaid
+flowchart LR
+    D["Nội dung câu hỏi"] --> E["Cấu hình từng đề"]
+    A["Đường dẫn audio và hình nền"] --> E
+    T["Theme và thông số dùng chung"] --> E
+    E --> R["Registry"]
+    R --> S["Root đăng ký composition"]
+    R --> C["CLI chọn đề và kiểm tra"]
+    C --> P["Remotion render MP4"]
+    S --> M["Metadata đo audio và tính thời lượng"]
+    M --> V["Template quiz hoặc compilation"]
+    V --> P
+    V --> U["Xem trước trong Studio"]
+```
+
+| Khi cần | Mở ở đâu |
+| --- | --- |
+| Sửa câu hỏi, đáp án, pinyin, bản dịch | `src/data/deN.ts`. Cấu trúc dữ liệu nằm trong `src/types/hsk.types.ts`. |
+| Sửa nghĩa tiếng Việt của các lựa chọn A–D | Tìm `choiceMeaning` trong `src/data/deN.ts`. Giữ thứ tự tương ứng với `choices`. |
+| Chỉnh chữ ở cột nghĩa bên phải | Mở `src/components/HskQuestionAndChoices.tsx`, tìm `question.choiceMeaning[index]` và phần style bao quanh. |
+| Sửa intro hoặc tìm đề đang dùng theme nào | `src/exams/deNExam.ts`. `examRegistry.ts` liệt kê các đề Studio và CLI có thể dùng. |
+| Sửa thời gian mặc định, audio chung hoặc định dạng ngang/dọc | `src/config/`. Một đề có thể đặt thông số compilation riêng trong cấu hình đề. |
+| Đổi màu hoặc hình nền một đề | `src/themes/deNTheme.ts`. `public/` chứa ảnh và audio thật. |
+| Tìm hàm đo audio hoặc đổi số sang chữ Trung | `src/media/audioDuration.ts` và `src/utils/chineseNumbers.ts`. |
+| Tìm yêu cầu để tham khảo khi phát triển | `src/promtTask/` và `src/plan.md`. |
+
+### Validation và cách đọc lỗi
+
+| File | Kiểm tra |
+| --- | --- |
+| `validateQuestion.ts` | Các mảng tiếng Trung, pinyin và bản dịch có khớp số dòng, từ vựng có đủ dữ liệu, đáp án có nằm trong lựa chọn. Compilation kiểm tra thêm trường rỗng và đúng 4 lựa chọn. |
+| `validateExam.ts` | ID câu hỏi duy nhất trong từng đề. Hai đề khác nhau có thể cùng có `Q01`. |
+| `validateCompilation.ts` | Số câu khớp cấu hình, thông số thời gian hợp lệ và các câu đủ dữ liệu để dựng video tổng hợp. |
+| `validateCompositionIds.ts` | Mã đề và ID video đúng định dạng, ID video duy nhất trong toàn bộ registry. |
+
+Studio kiểm tra ID khi đăng ký composition. CLI dùng lại validator và có thêm bước kiểm tra tài nguyên trên đĩa. Nhờ vậy, lỗi như thiếu một dòng pinyin hoặc thiếu một câu trong đề có thể được phát hiện trước khi xuất MP4. Nếu bỏ các bước kiểm tra, dữ liệu hợp lệ vẫn có thể render, còn lỗi dữ liệu có thể xuất hiện muộn hoặc lọt vào video. Độ chính xác của bản dịch vẫn cần người duyệt.
+
+### Các file video và phần có thể dùng chung
+
+| Nơi đặt | Trách nhiệm |
+| --- | --- |
+| `quiz/HskQuizVideo.tsx` | Điều phối các cảnh, audio và hiệu ứng của một câu. `quiz/components/HskVocabularyList.tsx` hiện từ vựng và ngữ pháp theo hiệu ứng xuất hiện tuần tự. |
+| `compilation/HskCompilation.tsx` | Ghép intro, lượt nghe, phần chữa bài và outro. `timeline.ts` tính mốc frame, còn `compilationConfig.ts` định nghĩa kiểu cấu hình. |
+| `compilation/components/` | `HskCompilationQuestion` dựng một câu theo lượt nghe hoặc chữa bài. `HskListeningWaveform` hiển thị sóng âm, `HskReviewIntro` mở phần chữa bài, `HskStudyPanel` hiển thị transcript và bản dịch, `HskVocabularyAndGrammarPanel` hiển thị từ vựng và ngữ pháp. |
+| `metadata.ts` và `*.types.ts` trong mỗi loại video | Metadata đọc thời lượng audio và cấp số frame trước khi render. Trong compilation, metadata còn truyền timeline sang template. Types mô tả dữ liệu template nhận. |
+| `src/components/` | Cả hai loại video đã dùng chung `HskHeader`, `HskIntroSlide`, `HskOutroSlide` và `HskQuestionAndChoices`. |
+
+Compilation có thêm lượt nghe và chữa bài nên có nhiều component riêng. Quiz vẫn chứa nhiều JSX và logic thời gian trong một file lớn. Khi sửa phần ôn tập, có thể cân nhắc tách **hàng từ vựng hoặc thẻ mẫu câu** sang `videos/part1/components/` nếu cả hai video có thể dùng cùng cấu trúc hiển thị. Mỗi video giữ bố cục, animation và mốc frame của mình. Các component dùng được cho nhiều Part có thể đặt ở `src/components/`.
+
+### Theme và style
+
+`themes/` định nghĩa màu, font, kích thước và ảnh nền theo đề. `styles/hskStyles.ts` dùng các giá trị đó để tạo style cụ thể, ví dụ lấy màu theme rồi áp dụng viền `2px solid` cho panel transcript của quiz. `styles/defaultHskTheme.ts` tạo theme dự phòng từ baseTheme, dùng nền nâu beige #D8BFA3 ở cả hai khổ khi không truyền theme. Có thể đặt theme dưới `styles/themes/` nếu muốn gom thư mục giao diện. Hai trách nhiệm vẫn hữu ích khi cần phân biệt sửa màu của một đề với sửa cách vẽ panel.
+
+### Hướng cải thiện khi mở rộng
+
+1. Khi đăng ký thêm đề, chạy validate, dry-run và render mẫu ở cả hai tỉ lệ. Dùng lệnh `render` và `validate` trong mục 8 làm tài liệu chính cho nhiều đề. README hiện còn mô tả lệnh cũ cho Đề 3.
+2. Khi thay đổi timing hoặc giao diện, ưu tiên kiểm tra các mốc chuyển cảnh, clip mẫu và trường hợp nội dung dài. Có thể đưa lint, test CLI và kiểm tra nhẹ vào GitHub Actions ở gốc repo nếu cần kiểm tra mỗi lần thay đổi.
+3. Khi thêm Part 2/3, giữ template và timeline theo từng Part. Đưa component lên thư mục chung khi đã có cách dùng thứ hai. Nếu dữ liệu đến từ Sheet hoặc JSON, kiểm tra cấu trúc tại bước nhập rồi chuyển về kiểu dữ liệu của dự án.
+
+## 1. Công nghệ và chạy dự án
+
+React 19.2.3, TypeScript 5.9.3 strict, Remotion và các package @remotion 4.0.540. Node đáp ứng engines: ^20.19.0 hoặc ^22.13.0 hoặc >=24. Không dùng CSS framework. Lint bao gồm ESLint và TypeScript.
+
+Chạy trong `my-projects/remotion-videos/videoHsk`:
 
 ```powershell
 npm.cmd ci
 npm.cmd run dev -- --no-open
 ```
 
-Dùng `npm.cmd ci` khi có lockfile; nếu khởi tạo mới chưa có lockfile, dùng `npm.cmd install`. Trên macOS/Linux dùng `npm`/`npx` thay `npm.cmd`/`npx.cmd`.
+Dùng npm ci khi cần cài theo lockfile, không chạy lại nếu dependencies đã sẵn sàng. macOS/Linux dùng npm/npx thay npm.cmd/npx.cmd. Mở URL Studio in ra trong terminal; ví dụ `http://localhost:3000`.
 
-Studio in URL thực tế; port mặc định thường là 3000. Mở composition bằng URL như `http://localhost:3000/HskCompilation-Landscape`.
-
-## 2. Cây thư mục hiện tại
+## 2. Cây thư mục chính
 
 ```text
-videoHsk/
-├── package.json, package-lock.json
-├── remotion.config.ts
-├── tsconfig.json
-├── eslint.config.mjs
-├── .gitignore
-├── src/
-│   ├── index.ts
-│   ├── Root.tsx
-│   ├── HskQuizVideo.tsx
-│   ├── HskCompilation.tsx
-│   ├── data/de3.ts
-│   ├── compilation/
-│   │   ├── config.ts
-│   │   ├── timeline.ts
-│   │   ├── HskCompilationQuestion.tsx
-│   │   ├── HskListeningWaveform.tsx
-│   │   ├── HskReviewIntro.tsx
-│   │   ├── HskStudyPanel.tsx
-│   │   └── HskVocabularyAndGrammarPanel.tsx
-│   ├── components/
-│   │   ├── HskIntroSlide.tsx
-│   │   ├── HskHeader.tsx
-│   │   ├── HskQuestionAndChoices.tsx
-│   │   ├── HskVocabularyList.tsx
-│   │   └── HskOutroSlide.tsx
-│   ├── styles/
-│   │   ├── hskTheme.ts
-│   │   └── hskStyles.ts
-│   ├── themes/
-│   │   ├── baseTheme.ts
-│   │   └── de3Theme.ts
-│   └── plan.md, cautruc.md, task.md
-├── public/
-│   ├── audio/hsk/tinhgiangtinhluyenhsk5/de3/
-│   │   ├── intro1.MP3, intro2.MP3
-│   │   └── 1.01.MP3 … 1.20.MP3
-│   ├── audio/sfx/
-│   │   ├── countdownTimer.MP3
-│   │   ├── correctSound.MP3
-│   │   ├── outro.MP3
-│   │   ├── outro-follow-chime.wav
-│   │   └── tick-tock.wav
-│   ├── background/bg3-landcape.jpg, bg3-vertical.jpg
-│   ├── logo/logo-circle.png
-│   └── elements/                    # Chưa được component hiện tại sử dụng
-├── scripts/
-│   ├── render-hsk.mjs
-│   ├── validate-hsk-compilation.mjs
-│   ├── generate-outro-chime.mjs
-│   └── generate-tick-wav.mjs
-├── build/                          # Bundle sinh ra, bị ignore
-└── out/                            # MP4/ảnh kiểm tra sinh ra, bị ignore
+src/
+  index.ts, Root.tsx
+  types/hsk.types.ts
+  utils/chineseNumbers.ts
+  data/de1.ts, de2.ts, de3.ts, de4.ts
+  exams/
+    exam.types.ts
+    examRegistry.ts
+    compositionIds.ts
+    de1Exam.ts, de2Exam.ts, de3Exam.ts, de4Exam.ts
+  config/
+    sharedAudio.ts
+    defaultTiming.ts
+    quizTiming.constants.ts
+    videoFormats.ts
+  themes/
+    theme.types.ts
+    baseTheme.ts
+    baseCompilationTheme.ts
+    createExamThemes.ts
+    de1Theme.ts, de2Theme.ts
+    de3Theme.ts, de4Theme.ts
+  styles/defaultHskTheme.ts, hskStyles.ts
+  media/audioDuration.ts
+  validation/
+    validateQuestion.ts
+    validateExam.ts
+    validateCompilation.ts
+    validateCompositionIds.ts
+  components/
+    HskHeader.tsx
+    HskIntroSlide.tsx
+    HskOutroSlide.tsx
+    HskQuestionAndChoices.tsx
+  videos/part1/
+    quiz/
+      HskQuizVideo.tsx
+      quiz.types.ts, metadata.ts
+      components/HskVocabularyList.tsx
+    compilation/
+      HskCompilation.tsx
+      compilation.types.ts, compilationConfig.ts, timeline.ts, metadata.ts
+      components/
+        HskCompilationQuestion.tsx
+        HskListeningWaveform.tsx
+        HskReviewIntro.tsx
+        HskStudyPanel.tsx
+        HskVocabularyAndGrammarPanel.tsx
+  promtTask/task.md, task2.md, task3.md
+  plan.md, cautruc.md
+scripts/
+  render.mjs, validate.mjs
+  render-hsk.mjs, validate-hsk-compilation.mjs
+  lib/
+    load-source.mjs, project.mjs
+    cli-options.mjs
+    exam-validation.mjs
+    render-jobs.mjs
+  tests/cli.test.mjs
+  generate-outro-chime.mjs, generate-tick-wav.mjs
+public/
+  audio/hsk/tinhgiangtinhluyenhsk5/
+    intro2.MP3
+    de1/intro1.MP3, 1.01.MP3 … 1.20.MP3
+    de2/intro1.MP3, 1.01.MP3 … 1.20.MP3
+    de3/intro1.MP3, 1.01.MP3 … 1.20.MP3
+    de4/intro1.MP3, 1.01.MP3, 1.02.MP3
+  audio/sfx/
+    countdownTimer.MP3, correctSound.MP3, outro.MP3
+    tick-tock.wav, outro-follow-chime.wav
+  background/
+    bg1-landcape.jpg, bg1-vertical.jpg
+    bg2-landcape.jpg, bg2-vertical.jpg
+    bg3-landcape.jpg, bg3-vertical.jpg
+    bg4-landcape.jpg, bg4-vertical.jpg
+  logo/logo-circle.png
+  elements/
 ```
 
-Giữ nguyên tên thật `bg3-landcape.jpg` và `.MP3` viết hoa; không tự sửa theo chính tả trong code mà quên đổi asset. `vocabularyPages.ts` đã bị bỏ vì compilation không phân trang study nữa.
+Ở gốc dự án có package.json/lockfile, remotion.config.ts, tsconfig.json và eslint.config.mjs. build/ và out/ là output bị ignore. Giữ đúng chữ hoa .MP3 và tên `landcape` của các file thật.
 
-## 3. Vai trò các file
+## 3. Data flow và Separation of Concerns
 
-| File/nhóm                          | Trách nhiệm                                                                                   |
-| ---------------------------------- | --------------------------------------------------------------------------------------------- |
-| `index.ts`                         | Gọi registerRoot với RemotionRoot                                                             |
-| `Root.tsx`                         | 40 compositions từng câu + 2 compilation; metadata/validation của video đơn lẻ                |
-| `HskQuizVideo.tsx`                 | Timeline cũ cho một câu; không dùng làm compilation bằng cách nối 20 video                    |
-| `HskCompilation.tsx`               | Canvas/ảnh nền, intro, divider, các Sequence và outro; nhận questions/theme/config/timeline   |
-| `compilation/config.ts`            | CompilationConfig và giá trị mặc định Đề 3                                                    |
-| `compilation/timeline.ts`          | validateCompilation, buildCompilationTimeline, calculateCompilationMetadata                   |
-| `HskCompilationQuestion.tsx`       | Ba mode listening/review/study; audio, countdown, header và panel tương ứng                   |
-| `HskListeningWaveform.tsx`         | Các thanh sóng chạy theo frame; chỉ xuất hiện khi nghe lần đầu                                |
-| `HskReviewIntro.tsx`               | Slide ĐÁP ÁN + TRANSCRIPT 60 frame theo config                                                |
-| `HskStudyPanel.tsx`                | Transcript/pinyin/nghĩa Việt cùng panel, responsive và compact cho nội dung dọc dài           |
-| `HskVocabularyAndGrammarPanel.tsx` | Hiển thị toàn bộ từ vựng và mẫu câu cùng màn                                                  |
-| `HskQuestionAndChoices.tsx`        | Số câu/lựa chọn; props revealAnswer, showMeanings, showExamTitle, compactStudyLayout          |
-| `HskHeader.tsx`                    | Header thương hiệu hoặc tiêu đề từ vựng                                                       |
-| `HskIntroSlide.tsx`                | Intro; compilationTitle cho phép hiển thị tên video tổng hợp và test/level từ dữ liệu         |
-| `HskOutroSlide.tsx`                | End card và hoạt ảnh theo frame                                                               |
-| `HskVocabularyList.tsx`            | Danh sách/grammar của video đơn lẻ; compilation dùng panel mới                                |
-| `hskTheme.ts`, `hskStyles.ts`      | Theme mặc định và helper bề mặt preview/thinking/transcript cho video đơn lẻ                  |
-| `baseTheme.ts`, `de3Theme.ts`      | Kiểu HskTheme và các override font/màu/layout cho compilation                                 |
-| `render-hsk.mjs`                   | Render một câu hoặc batch; đọc ID/audio Đề 3 bằng regex và kiểm tra asset trước render        |
-| `validate-hsk-compilation.mjs`     | Load các hàm TS qua transpileModule; đo media bằng ffprobe, assert dữ liệu/timeline/lỗi input |
-| `generate-outro-chime.mjs`         | Tạo WAV chime tùy chọn; không phải outro audio đang dùng                                      |
-| `generate-tick-wav.mjs`            | Tạo tick-tock WAV tùy chọn; không phải countdown đang dùng                                    |
+Tên file giúp tìm đúng trách nhiệm. Dùng `*.types.ts` cho kiểu dữ liệu, `*Config.ts` cho cấu hình cần tên rõ, `*.constants.ts` cho nhóm hằng số, `*Registry.ts` cho registry, `create*.ts` cho factory và `PascalCase.tsx` cho component React. Nếu sau này cần custom hook, dùng tên `use*.ts`. Các tên rõ trong ngữ cảnh như `metadata.ts`, `timeline.ts` và `videoFormats.ts` vẫn dễ tra cứu.
 
-## 4. Dữ liệu và tài nguyên
-
-`HskQuestion` hiện được export từ `data/de3.ts`, gồm:
-
-| Nhóm      | Các trường                                                                                 |
-| --------- | ------------------------------------------------------------------------------------------ |
-| Định danh | id, test, level, prompt, audio                                                             |
-| Lựa chọn  | choices, choicePinyin, choiceMeaning: tuple đúng 4 phần tử; answer là nội dung đáp án đúng |
-| Hội thoại | transcript, pinyin, vietnameseMeaning: ba mảng cùng độ dài, cùng thứ tự                    |
-| Từ vựng   | vocabs, vocabsPinyin, vocabsMeaning: cùng độ dài, ít nhất một từ                           |
-| Mẫu câu   | explanation tùy chọn; mỗi phần tử có structure, example, examplePinyin, exampleMeaning     |
-
-`prompt` là số hiển thị như `1.16`; `id` như Q16 là khóa định danh. Lấy nhãn câu từ prompt, không suy ra bằng index. Bộ hiện tại có Q01–Q20, prompt 1.1–1.20, test 3, level 5.
-
-Media trong data/config là đường dẫn tương đối tính từ `public/`; dùng `staticFile(path)` khi render. Không thêm `public/` vào giá trị audio. Nội dung mẫu câu là object nên phải render từng trường string, không render trực tiếp object.
-
-Runtime compilation kiểm tra số câu, ID trùng, trường chuỗi chính rỗng, bốn lựa chọn/answer, mảng nội dung khớp nhau và thời lượng config dương. Metadata báo lỗi khi audio không đọc được; không có fallback giả cho compilation. Kiểm tra sâu explanation và nguồn JSON ngoài chưa đầy đủ; xem mục review trong `plan.md`.
-
-## 5. Data flow và frame cục bộ
-
-```mermaid
-flowchart TD
-  Entry[index.ts] --> Root[Root.tsx]
-  Data[data/de3.ts] --> Root
-  Theme[de3Theme + config] --> Root
-  Root --> Meta[calculateCompilationMetadata]
-  Assets[public/audio] --> Meta
-  Meta --> Timeline[buildCompilationTimeline]
-  Timeline --> Video[HskCompilation]
-  Video --> Listen[20 listening sequences]
-  Video --> Divider[Slide chuyển 2s]
-  Video --> Pair[review và study theo từng câu]
-  Pair --> Answer[choices + bilingual transcript + replay]
-  Pair --> Study[vocabulary + grammar cùng màn]
-  Video --> Outro[Outro một lần]
+```text
+Root → registry → ExamConfig → data + media + theme + config
+  → Composition + metadata → audio durations → timeline → template
+CLI → cùng registry/validator/timeline → render jobs → Remotion CLI
 ```
 
-Root đặt `timeline: null` trong defaultProps. calculateMetadata đo từng audio path duy nhất, tạo timeline rồi trả props mới và duration chính xác. Nếu render component trực tiếp mà không cấp timeline hợp lệ, component báo lỗi.
+- **data**: nội dung câu hỏi, không chứa giao diện hoặc công thức thời gian.
+- **media** · `exams/deNExam.ts` khai báo một object `introAudio` cho cả quiz và compilation. `media/audioDuration.ts` đọc thời lượng audio.
+- **config** · Thông số thời gian, audio và định dạng. `compilationConfig.ts` định nghĩa kiểu, còn `exams/deNExam.ts` ghép giá trị theo đề.
+- **metadata**: callback Remotion đọc audio, tính duration và bổ sung props trước preview/render. Quiz và compilation tách riêng vì luồng/timing khác nhau; cùng dùng adapter đo audio.
+- **timeline**: hàm thuần nhận câu hỏi/config/durations/FPS, trả mốc phase; không import renderer hoặc dữ liệu Đề 3.
+- **template**: JSX hiển thị và Sequence/audio theo props; component riêng ở cạnh template, UI thực sự dùng chung ở components/.
+- **Root**: map registry và định dạng, tạo ID, truyền props và callback metadata. Không chứa nội dung đề hoặc công thức timeline.
 
-Mỗi QuestionTiming có `listening`, `review`, `study`; `from` là frame tuyệt đối trên compilation. Trong HskCompilationQuestion, useCurrentFrame là frame cục bộ của Sequence. `listening.countdown` là mốc bắt đầu countdown cục bộ, đồng thời bằng số frame audio đã đo. `study.vocabulary` hiện bằng 0 vì nội dung study xuất hiện ngay đầu màn.
+Đặt quiz và compilation cùng cấp dưới videos/part1 vì chúng là hai sản phẩm của Part 1. Không để file video chung cấp với data/config ở gốc src. Chưa có Part 2/3 hoặc registry riêng theo part.
 
-HskCompilation tạo JSX bằng map theo round nhưng **thời điểm phát thực tế do from quyết định**. Timeline đặt study_i liền sau review_i, không tạo một lượt study chung ở cuối. Outro nằm trong Sequence cục bộ, nên HskOutroSlide nhận startFrame=0.
+## 4. Types và dữ liệu
 
-## 6. Công thức timeline compilation
+`types/hsk.types.ts` định nghĩa HskLevel/HskExplanation/HskQuestion. Mỗi câu có id, test, level, audio, prompt; 4 choices/choicePinyin/choiceMeaning; answer là nội dung lựa chọn đúng; transcript/pinyin/vietnameseMeaning; vocabs/vocabsPinyin/vocabsMeaning; explanation gồm structure/example/examplePinyin/exampleMeaning.
 
-Gọi F(s) = ceil(s × 30), A_i = F(độ dài audio câu i):
+Các mảng tương ứng phải khớp độ dài/index, ID duy nhất trong đề. Cùng Q01 có thể tồn tại ở nhiều đề vì ID composition chứa examId cho đề mới. data/de3 và de4 giữ compatibility exports helper/type; code mới import types/helper trực tiếp từ module riêng.
+
+`ExamConfig` ghép id, part, questions, introAudio, themes.quiz/compilation và compilation config. compositionPrefixes/outputDirectory là tùy chọn để giữ tương thích tên cũ. `getExam` báo lỗi với mã không có, không tự fallback sang Đề 3.
+
+## 5. Themes và audio dùng chung
+
+- baseTheme: màu/font/layout mặc định của quiz, dùng Noto Serif SC cho Trung và Lora cho Việt/pinyin; không giữ background đề cụ thể.
+- baseCompilationTheme: kế thừa baseTheme, override panel/layout phù hợp transcript song ngữ; không giữ background hoặc import đề cụ thể.
+- createExamThemes: tạo quiz/compilation theme từ base tương ứng, background riêng và các màu override tùy chọn.
+- de3Theme/de4Theme: khai báo background và màu riêng qua createExamThemes; thêm đề mới không sửa theme của đề cũ.
+- Đề 4 dùng bg4-landcape.jpg cho landscape, bg4-vertical.jpg cho portrait. Theme riêng cập nhật 2026-11-11: hồng mận trầm #92003A, kem ngà, hồng phấn và viền vàng champagne, phối theo hoa anh đào trên nền. Giữ font/layout mặc định, xanh lá cho đáp án đúng và đỏ cho câu hỏi transcript. Override nằm trong de4Theme.ts, dùng chung cho quiz/compilation.
+- styles/defaultHskTheme.ts cung cấp DEFAULT_HSK_THEME cho component không nhận theme riêng; Root luôn truyền theme của exam cho template và component theo đề.
+- intro1/audio câu riêng theo đề; intro2 chung ngoài thư mục de3/de4; correct/countdown/outro chung trong audio/sfx.
+
+index.ts nạp Noto Serif SC và Lora qua @remotion/google-fonts trước khi render. Cần mạng để tải font; fallback serif vẫn được khai báo trong theme. Intro/outro quiz còn style background legacy cần xử lý riêng nếu được yêu cầu.
+
+### Khi thiếu ảnh nền hoặc theme
+
+| Trường hợp | Video hiển thị |
+| --- | --- |
+| Component hỗ trợ fallback và bên gọi bỏ prop `theme` | Component dùng `DEFAULT_HSK_THEME`, được tạo từ `baseTheme` với `page` và `introPage` màu beige `#D8BFA3`. |
+| Quiz đã nhận theme đề nhưng đường dẫn ảnh của khổ đang xem là `""` | Quiz bỏ ảnh và dùng `theme.colors.page`. Lớp phủ của quiz vẫn xuất hiện theo phase. |
+| Compilation đã nhận theme đề nhưng thiếu ảnh cho khổ đang xem | Canvas dùng `theme.colors.introPage`. Các cảnh vẫn có thể phủ thêm màu theo theme. |
+| Intro hoặc outro thiếu ảnh | Intro lấy `theme.colors.introPage`. Outro lấy `DEFAULT_HSK_THEME.colors.page` cho khổ thiếu ảnh. |
+
+`createExamThemes()` hiện yêu cầu object `backgrounds` có hai đường dẫn. Có thể thử một khổ bằng cách đặt đường dẫn tương ứng thành `""`. CLI bỏ qua chuỗi rỗng và vẫn kiểm tra file khi có đường dẫn. Đề 3 và Đề 4 hiện đều trỏ đến ảnh nền riêng trên đĩa.
+
+## 6. Metadata, timeline và frame
+
+Compilation defaultProps đặt timeline = null. Metadata đo từng path audio duy nhất rồi gọi buildCompilationTimeline và truyền timeline đã tính vào template. Template báo lỗi nếu thiếu timeline hợp lệ.
+
+Với F(s) = ceil(s × FPS):
 
 ```text
 intro = F(intro1) + F(intro2)
-listening_i = A_i + F(countdownSeconds)
+listening_i = F(audio_i) + F(countdownSeconds)
 divider = F(reviewIntroSeconds)
-review_min = F(answerSeconds) + F(transcriptSeconds) + F(translationSeconds)
-review_i = max(review_min, A_i)
+review_i = max(F(answerSeconds)+F(transcriptSeconds)+F(translationSeconds), F(audio_i))
 study_i = F(vocabularySeconds)
 outro = max(F(outroMinimumSeconds), F(outroAudio))
-total = intro + Σ(listening_i) + divider + Σ(review_i + study_i) + outro
+total = intro + sum(listening_i) + divider + sum(review_i + study_i) + outro
 ```
 
-Giá trị mặc định: countdown 5s, divider 2s, review tối thiểu 19s (3+8+8), study 10s, outro ít nhất 6s. Các 3/8/8 hiện là các phần cộng để tính **một màn song ngữ**, không phải phase hiển thị riêng.
+Các field answer/transcript/translation cộng thành thời gian tối thiểu của một màn review chung, không phải ba màn riêng. Countdown playbackRate = max(1, durationCountdownAudio/countdownSeconds) để track dài không lấn phase. Mặc định countdown 5s, divider 2s, review tối thiểu 19s, study 10s, outro tối thiểu 6s hoặc dài bằng audio.
 
-Lượt nghe phát audio một lần rồi countdown. Review phát lại cùng track một lần từ local frame 0, đúng tốc độ, không countdown. Nếu track dài hơn 19s, màn review kéo dài; nếu ngắn hơn, audio kết thúc tự nhiên và màn còn lại để đọc. Study không phát lại audio. Outro audio bắt đầu cùng end card.
+Sequence con nhận frame cục bộ từ 0; chỉ dùng from tuyệt đối để đặt Sequence ở cấp tương ứng, không trừ mốc tuyệt đối hai lần. Quiz giữ phase logic legacy bên trong component, metadata riêng tính tổng tương ứng; không ép dùng timeline compilation.
 
-Countdown thật dài 4.96325s, nằm trong phase 5s; track dài hơn config sẽ tăng playbackRate để phát đủ. Không áp dụng tăng tốc này cho question/review audio.
+## 7. Composition IDs, Studio và output
 
-Mốc hiện tại: divider bắt đầu 13,248; review đầu tiên 13,308; outro 30,844; total 31,207 frame (17:20.233). Các số này là kết quả kiểm tra, không phải hằng số cần gắn vào timeline.
+| Đề  | Compilation                           | Quiz                                | Output mặc định |
+| --- | ------------------------------------- | ----------------------------------- | --------------- |
+| de1 | HskCompilation-de1-Landscape/Portrait | HSS-de1-Q01-Landscape/Vertical … Q20 | out/de1/        |
+| de2 | HskCompilation-de2-Landscape/Portrait | HSS-de2-Q01-Landscape/Vertical … Q20 | out/de2/        |
+| de3 | HskCompilation-Landscape/Portrait     | HSK-Q01-Landscape/Vertical … Q20    | out/            |
+| de4 | HskCompilation-de4-Landscape/Portrait | HSS-de4-Q01-Landscape/Vertical, Q02 | out/de4/        |
 
-## 7. Responsive, typography và theme
+Quiz output chia landscape/vertical, tên file theo quiz base ID. Ví dụ out/vertical/HSK-Q01.mp4 và out/de4/vertical/HSS-de4-Q01.mp4. Compilation dùng ID đầy đủ làm tên file.
 
-- Landscape transcript: hai cột bằng nhau, Trung/pinyin trái, dịch Việt phải.
-- Portrait transcript: một cột, Trung/pinyin trên, dịch Việt dưới, có đường phân cách.
-- Mỗi lựa chọn trong review có hai cột nội bộ: Trung + pinyin và nghĩa Việt. Grid toàn bộ lựa chọn là 2×2 trên ngang, 4 hàng trên dọc. Đáp án đúng tô xanh.
-- Study ngang: từ vựng trái, cấu trúc/mẫu câu phải. Study dọc: từ vựng trên, mẫu câu dưới; toàn bộ cùng một màn, không pagination. Nếu không có explanation thì bỏ phần mẫu câu.
-- de3Theme kế thừa HSK_THEME, đổi font Trung thành Noto Sans SC/Microsoft YaHei, Việt/pinyin thành Segoe UI/Arial và nền panel đục hơn. Font chưa nhúng vào public, nên máy khác cần font tương ứng hoặc sẽ dùng fallback.
-- Body Trung 500, body Việt/pinyin 400, tiêu đề 700; size transcript 34, pinyin 25 dọc/24 ngang, nghĩa Việt 30. Choice và study có cỡ chữ gọn riêng trong component.
-- Transcript dọc >600 ký tự gộp dùng scale 0.9; cần preview lại khi thêm nội dung dài hơn. Quy tắc này không tự đảm bảo mọi bộ đề tương lai đều vừa.
-- Theme có layout.vertical/layout.landscape và safeAreaPadding. Một số spacing/size/weight vẫn là giá trị cục bộ; chưa có toàn bộ typography token hóa.
-- Màu từ theme; đổi dữ liệu/theme không cần sửa timeline. hskStyles hiện vẫn dùng theme mặc định cho template đơn lẻ.
+Root và CLI dùng cùng `compositionIds.ts` và `VIDEO_FORMATS`. Trong Studio, mở `HSK-TinhGiangTinhLuyen/Part1`, rồi chọn `HSK-Compilation/<examId>` hoặc `HSK-Listening-Quiz/<examId>`. Ví dụ, tìm `HskCompilation-de4-Landscape` trong folder `de4`.
 
-## 8. Video đơn lẻ: giữ hành vi hiện tại
-
-Luồng riêng: intro1 → intro2/preview → nghe → countdown theo độ dài SFX → replay với transcript Trung/pinyin → đáp án và dịch Việt 4s → từ vựng 5s → outro.
-
-Root đo intro/question/countdown/correct/outro audio. Outro audio bắt đầu cùng từ vựng, và composition kết thúc theo audio đó. Không có quy tắc 6s outro riêng như compilation. Question audio lỗi có thể fallback 30s với cảnh báo để Studio load, nhưng audio vẫn phải có trước render.
-
-Không đồng nhất timeline legacy với compilation khi chưa có yêu cầu. Các lỗi CSS background và comment timing đã được ghi trong `plan.md`; review tài liệu không tự sửa chúng.
-
-## 9. Lệnh kiểm tra và render
+## 8. CLI và kiểm tra
 
 ```powershell
 npm.cmd run lint
-npx.cmd tsc --noEmit
-node scripts/validate-hsk-compilation.mjs
 npm.cmd run build
-npx.cmd remotion compositions
+npm.cmd run test:cli
+npm.cmd run validate -- --exam de3
+npm.cmd run validate -- --exam de4
+npm.cmd run render -- --exam de4 --type compilation --format both --dry-run
+npm.cmd run render -- --exam de4 --type quiz --all-questions --format both --dry-run
+npm.cmd run render -- --exam de4 --type compilation --format landscape
+npm.cmd run render -- --exam de4 --type quiz --question Q01 --format portrait
+npm.cmd run render -- --help
 ```
 
-Validator mặc định dùng ffprobe đi kèm Remotion trên Windows. Trên máy khác đặt biến `HSK_FFPROBE` trỏ đến executable tương ứng. System FFmpeg không bắt buộc cho render Remotion thông thường; kiểm tra waveform/raw audio nâng cao có thể cần bản FFmpeg đủ tính năng.
+Mặc định exam = DEFAULT_EXAM_ID (de3), type = compilation, format = landscape. vertical là alias portrait. Quiz chọn đúng một trong --question hoặc --all-questions. --output=file.mp4 chỉ dành cho một job. --frames=0-29 giới hạn mẫu, Remotion kiểm tra phạm vi frame thực tế; --concurrency=2 đặt số renderer song song.
 
-Xuất compilation:
+Dry-run kiểm tra input/data/asset rồi in JSON jobs, không probe audio/bundle/tạo MP4. Validate kiểm tra cả quiz/compilation, explanation, asset/logo/background/audio thật và các bất biến timeline; số câu/timing theo config, không hardcode 20. Báo cáo ID/duration từ config/timeline, không phải renderer metadata. Trên Windows dùng ffprobe kèm Remotion; hệ khác dùng PATH, có thể override bằng HSK_FFPROBE.
+
+scripts/lib/project.mjs nối source TypeScript với CLI. load-source.mjs transpile các config/data/hàm thuần bằng TypeScript đã có, cache modules; không regex trích dữ liệu, không nạp React UI để render trong Node. render-jobs.mjs gọi CLI cục bộ bằng mảng tham số, không ghép shell command. Không thêm dependency.
+
+Lệnh cũ vẫn chạy: render:hsk:one -- Q01 landscape|vertical, render:hsk:landscape, render:hsk:vertical, render:hsk:all và node scripts/validate-hsk-compilation.mjs. Hai script cũ là adapter, không giữ một bản logic riêng.
+
+## 9. Quy trình thêm đề và render
+
+Đề 1 và Đề 2 đã đăng ký. Dùng `de1Exam.ts` làm ví dụ cho một đề đủ 20 câu hoặc `de4Exam.ts` cho đề đang bổ sung nội dung.
+
+### Flow thêm đề
+
+<!-- mermaid-checked: no \n, no em-dash/en-dash, no {} in labels, subgraphs are id["label"], arrows are -->|"label"|, all subgraphs closed by end, ids unique -->
+```mermaid
+flowchart TD
+    Start["Prepare exam deN"]
+    Data["src/data/deN.ts"]
+    Audio["public audio for deN"]
+    Media["Đường dẫn introAudio trong cấu hình đề"]
+    Background["public/background images for both formats"]
+    Theme["src/themes/deNTheme.ts with createExamThemes"]
+    Config["src/exams/deNExam.ts"]
+    Registry["Add deN to examRegistry"]
+    Root["Root creates compositions and Studio folders"]
+    Validate["Validate data and asset paths"]
+    Checks["Lint build and render dry-run"]
+    Preview["Preview both formats in Remotion Studio"]
+    Render["Render quiz and compilation"]
+
+    Start --> Data
+    Start --> Audio
+    Start --> Background
+    Data --> Config
+    Audio --> Media
+    Media --> Config
+    Background --> Theme
+    Theme --> Config
+    Config --> Registry
+    Registry --> Root
+    Root --> Validate
+    Validate --> Checks
+    Checks --> Preview
+    Preview --> Render
+```
+
+### Các bước cụ thể
+
+1. **Data**: tạo hoặc kiểm tra `src/data/deN.ts`, export `hskQuestions: readonly HskQuestion[]`; mỗi question id duy nhất trong đề, đủ bốn lựa chọn và các mảng transcript/pinyin/nghĩa/vocabulary khớp index.
+2. **Media** · Xác nhận audio câu hỏi tồn tại tại đường dẫn đã khai báo. Khai báo `introAudio` trong `src/exams/deNExam.ts` với intro1 riêng và `sharedAudio.intro2` dùng chung.
+3. **Background/theme**: đặt landscape và vertical trong `public/background/` với đúng tên/casing. Dùng `createExamThemes` trong `src/themes/deNTheme.ts`, truyền hai ảnh và color overrides riêng để theme đề khác không bị đổi.
+4. **Exam config** · Ghép data, `introAudio`, theme và timing trong `deNExam.ts`. Dùng mã đề duy nhất. CLI mặc định xuất vào `out/deN`.
+5. **Registry** · Import exam và thêm `[deNExam.id, deNExam]` vào `src/exams/examRegistry.ts`. Root đăng ký video ngang/dọc và tạo folder theo mã đề.
+6. **Kiểm tra trước render**: chạy lint, CLI tests, validate, build và dry-run cho cả compilation/quiz.
+7. **Preview/render**: xem compilation và quiz ở landscape lẫn portrait trong Studio; sau khi kiểm tra nội dung/audio, render MP4.
+
+Ví dụ với Đề 1 đã đăng ký:
 
 ```powershell
-npx.cmd remotion render HskCompilation-Landscape out/HskCompilation-Landscape.mp4
-npx.cmd remotion render HskCompilation-Portrait out/HskCompilation-Portrait.mp4
+npm.cmd run lint
+npm.cmd run test:cli
+npm.cmd run validate -- --exam de1
+npm.cmd run build
+npm.cmd run render -- --exam de1 --type compilation --format both --dry-run
+npm.cmd run render -- --exam de1 --type quiz --all-questions --format both --dry-run
+npm.cmd run render -- --exam de1 --type compilation --format both
+npm.cmd run render -- --exam de1 --type quiz --all-questions --format both
 ```
 
-Render mẫu quanh divider/đáp án đầu và quanh review → study câu 1:
+Thay `de1` bằng mã đề cần kiểm tra hoặc render.
 
-```powershell
-npx.cmd remotion render HskCompilation-Landscape out/validation/divider-landscape.mp4 --frames=13218-13367
-npx.cmd remotion render HskCompilation-Portrait out/validation/answer-study-portrait.mp4 --frames=13848-13907
-npx.cmd remotion still HskCompilation-Portrait out/validation/first-answer.png --frame=13338
-```
+Khi bổ sung câu cho đề đã đăng ký, cập nhật data/audio tương ứng; config dùng `questions.length` để tính số câu thực tế. Nếu đề phải đủ 20 câu, đặt `expectedQuestionCount = 20` sau khi dữ liệu hoàn tất.
 
-Các frame mẫu chỉ đúng với media/config hiện tại; sau thay đổi phải lấy mốc mới từ metadata.
+## 10. Mở rộng Part 2 và Part 3
 
-Video đơn lẻ và batch:
+Root đã có bước nhóm đề theo `part`, còn template, validator và CLI hiện phục vụ Part 1. Khi có dữ liệu thật của phần mới, hãy viết một video mẫu với kiểu câu hỏi và timeline riêng trong `videos/part2/` hoặc `videos/part3/`. Sau đó cập nhật kiểu cấu hình, Root và CLI để chọn đúng template và kiểm tra ID. Dùng lại header, intro, outro hoặc theme khi phù hợp. Chờ đến khi hai phần có cùng nhu cầu cụ thể mới tách thêm module dùng chung.
 
-```powershell
-npm.cmd run render:hsk:one -- Q01 landscape
-npm.cmd run render:hsk:one -- Q01 vertical
-npm.cmd run render:hsk:landscape
-npm.cmd run render:hsk:vertical
-npm.cmd run render:hsk:all
-```
+## 11. Lịch sử refactor ngày 10/11/2026
 
-Script batch này render video đơn lẻ, không phải compilation. Output ở `out/landscape/HSK-Qxx.mp4` hoặc `out/vertical/HSK-Qxx.mp4`. `npm.cmd run build` chỉ tạo bundle trong build/.
+Bước 1–6 đã tách types/helper, registry, themes/config, metadata/validation, folders Part 1 và scripts đa đề. Đề 3 giữ nguyên 42 IDs/timing; Đề 4 nối 2 câu, intro1/audio riêng, intro2 chung và background riêng. baseCompilationTheme giúp không sao chép font/layout giữa các đề. Không thêm hook/dependency hoặc tách component chỉ để bọc vài dòng.
 
-Tiện ích tùy chọn: `npm.cmd run generate:outro-chime` hoặc `node scripts/generate-tick-wav.mjs`. Chúng tạo asset WAV, không tự thay audio path trong video.
+Các kiểm tra trước lần đổi background: 7 nhóm test CLI; validate cả hai đề; renderer 48 compositions; 12 PNG/DOM/layout snapshots và audio PCM trước/sau Bước 6; MP4 mẫu từ CLI mới/adapter cũ. Lần background đối chiếu metadata trước/sau và still riêng dưới out/validation/de4-background/. Xem [plan.md](plan.md) để biết kết quả lịch sử và lần kiểm tra ngày 30/11/2026.
 
-## 10. Thêm câu hoặc bộ đề mới
-
-1. Chuẩn bị nội dung và media thật; kiểm tra đường dẫn/đuôi file, logo, background và font.
-2. Tạo `data/de4.ts` với records HskQuestion hoặc thêm record vào bộ hiện có. Giữ các mảng cùng index.
-3. Tạo theme mới theo HskTheme; spread các object lồng nhau để chỉ override đúng token cần đổi.
-4. Tạo CompilationConfig riêng với title, expectedQuestionCount, durations và audio paths; không dùng intro Đề 3 cho đề khác ngoài chủ ý.
-5. Đăng ký composition IDs mới, truyền questions/theme/config và timeline:null; dùng lại calculateCompilationMetadata.
-6. Nếu thêm video đơn lẻ cho đề mới, đăng ký chúng rõ ràng; script render-hsk hiện chỉ đọc de3.ts nên phải mở rộng riêng.
-7. Điều chỉnh validator bộ đề: script hiện assert Q01–Q20 và prompt 1.1–1.20, không phải validator tổng quát cho mọi đề.
-8. Kiểm tra asset/timeline, preview và render mẫu hai tỷ lệ, đặc biệt nội dung dài, rồi cập nhật tài liệu.
-
-## 11. Giới hạn xác minh
-
-Trong lần review tài liệu 2026-11-10: lint, TypeScript, validator, bundle và renderer metadata đều PASS. Metadata trả đúng 42 compositions và duration hai compilation. Các sample MP4/still của quá trình triển khai được giữ tại out/validation/ nhưng không version control. Đợt viết lại tài liệu không render lại toàn bộ video; full-length MP4 chưa được xác nhận. Dữ liệu HSK đã kiểm tra cấu trúc, chưa thay thế kiểm duyệt ngôn ngữ chuyên môn.
+Chưa render full-length/batch toàn bộ; chưa kiểm duyệt chuyên môn ngôn ngữ toàn bộ dữ liệu. Bước 7 shared UI/hooks và Part 2/3 chưa triển khai. Không dùng các sample kỹ thuật làm bằng chứng nội dung HSK hoàn toàn chính xác.

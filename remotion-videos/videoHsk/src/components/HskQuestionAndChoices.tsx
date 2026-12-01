@@ -1,6 +1,7 @@
-import { convertChineseNumber, type HskQuestion } from "../data/de3";
-import { HSK_THEME } from "../styles/hskTheme";
-import type { HskTheme } from "../themes/baseTheme";
+import type { HskQuestion } from "../types/hsk.types";
+import { convertChineseNumber } from "../utils/chineseNumbers";
+import { DEFAULT_HSK_THEME } from "../styles/defaultHskTheme";
+import type { HskTheme } from "../themes/theme.types";
 
 /** Reusable question and four-choice area; highlights the answer only at reveal. */
 export const HskQuestionAndChoices: React.FC<{
@@ -16,7 +17,7 @@ export const HskQuestionAndChoices: React.FC<{
   vertical,
   revealAnswer,
   showMeanings,
-  theme = HSK_THEME,
+  theme = DEFAULT_HSK_THEME,
   showExamTitle = true,
   compactStudyLayout = false,
 }) => {
@@ -93,7 +94,7 @@ export const HskQuestionAndChoices: React.FC<{
                   : layout.choiceFontSize,
                 lineHeight: compactStudyLayout ? 1.2 : undefined,
                 fontFamily: theme.fonts.body,
-                fontWeight: 400,
+                fontWeight: 500,
                 letterSpacing: compactStudyLayout ? 0 : 2,
                 color: correct
                   ? theme.colors.successText
@@ -169,7 +170,7 @@ export const HskQuestionAndChoices: React.FC<{
                     borderLeft: `1px solid ${correct ? theme.colors.successBorder : theme.colors.cardBorder}`,
                     color: correct
                       ? theme.colors.successText
-                      : theme.colors.muted,
+                      : theme.colors.ink,
                     fontSize: compactStudyLayout
                       ? vertical
                         ? 28
@@ -178,6 +179,7 @@ export const HskQuestionAndChoices: React.FC<{
                         ? 32
                         : 30,
                     fontWeight: compactStudyLayout ? 400 : 600,
+                    fontStyle: "italic",
                     fontFamily: theme.fonts.vietnamese,
                     lineHeight: 1.4,
                   }}

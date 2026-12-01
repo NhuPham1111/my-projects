@@ -10,6 +10,7 @@
   "private": true,
   "dependencies": {
     "@remotion/cli": "4.0.540",
+    "@remotion/google-fonts": "4.0.540",
     "@remotion/media": "4.0.540",
     "@remotion/media-utils": "4.0.540",
     "@remotion/zod-types": "4.0.540",
@@ -35,7 +36,10 @@
     "render:hsk:vertical": "node scripts/render-hsk.mjs vertical",
     "render:hsk:all": "node scripts/render-hsk.mjs all",
     "render:hsk:one": "node scripts/render-hsk.mjs one",
-    "generate:outro-chime": "node scripts/generate-outro-chime.mjs"
+    "generate:outro-chime": "node scripts/generate-outro-chime.mjs",
+    "render": "node scripts/render.mjs",
+    "validate": "node scripts/validate.mjs",
+    "test:cli": "node --test scripts/tests/cli.test.mjs"
   },
   "allowScripts": {
     "esbuild": false
