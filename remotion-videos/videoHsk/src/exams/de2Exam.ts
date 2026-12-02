@@ -1,6 +1,6 @@
 import { sharedAudio } from "../config/sharedAudio";
 import { de2QuizTheme, de2Theme } from "../themes/de2Theme";
-import type { CompilationConfig } from "../videos/part1/compilation/compilationConfig";
+import type { CompilationConfig } from "../videos/part1/compilation/compilation.config.types";
 import { defaultCompilationTiming } from "../config/defaultTiming";
 import type { ExamConfig } from "./exam.types";
 import { hskQuestions } from "../data/de2";

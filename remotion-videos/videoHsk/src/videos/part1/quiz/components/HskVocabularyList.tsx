@@ -131,6 +131,7 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
               <div
                 style={{
                   fontSize: layout.vocabularyPinyinFontSize * fontScale,
+                  fontFamily: theme.fonts.pinyin,
                   color: theme.colors.muted,
                   fontWeight: 300,
                   lineHeight: 1.15,
@@ -237,6 +238,7 @@ export const HskVocabularyList: React.FC<HskVocabularyListProps> = ({
                   fontSize: landscape
                     ? layout.vocabularyPinyinFontSize * 0.58
                     : layout.vocabularyPinyinFontSize * 0.7,
+                  fontFamily: theme.fonts.pinyin,
                   lineHeight: 1.3,
                   color: theme.colors.muted,
                   fontWeight: 400,

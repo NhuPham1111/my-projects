@@ -8,6 +8,7 @@ export const baseTheme: Omit<HskTheme, "backgrounds"> = {
     level: 'Georgia, "Times New Roman", serif',
     chinese: '"Noto Serif SC", "Songti SC", SimSun, serif',
     vietnamese: '"Lora", Georgia, serif',
+    pinyin: '"Noto Sans", Arial, sans-serif',
     body: '"Lora", "Noto Serif SC", Georgia, serif',
     intro: 'Georgia, "Noto Serif CJK SC", SimSun, serif',
   },

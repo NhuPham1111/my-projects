@@ -66,6 +66,7 @@ export const HskVocabularyAndGrammarPanel: React.FC<{
                 <div
                   style={{
                     fontSize: 24,
+                    fontFamily: theme.fonts.pinyin,
                     lineHeight: 1.35,
                     marginTop: 4,
                     color: theme.colors.muted,
@@ -115,11 +116,12 @@ export const HskVocabularyAndGrammarPanel: React.FC<{
                     fontWeight: 500,
                   }}
                 >
-                  {item.example}
+                  VD: {item.example}
                 </div>
                 <div
                   style={{
                     fontSize: 23,
+                    fontFamily: theme.fonts.pinyin,
                     lineHeight: 1.4,
                     color: theme.colors.muted,
                   }}

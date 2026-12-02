@@ -2,7 +2,7 @@ import { getAudioDurationInSeconds as readAudioDuration } from "@remotion/media-
 import { staticFile } from "remotion";
 
 export const getAudioDurationInSeconds = (audioPath: string) =>
-  readAudioDuration(staticFile(audioPath));
+  readAudioDuration(staticFile(audioPath)); //Wrapper Function — hàm bao bọc một function khác để đơn giản hóa cách sử dụng.
 
 export const getAudioDurationInFrames = async (
   audioPath: string,

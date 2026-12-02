@@ -6,15 +6,16 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { HskCountdownTimer } from "../../../../components/HskCountdownTimer";
 import { HskHeader } from "../../../../components/HskHeader";
 import { HskQuestionAndChoices } from "../../../../components/HskQuestionAndChoices";
+import { ListeningWaveform } from "../../../../components/ListeningWaveform";
 import { HskVocabularyAndGrammarPanel } from "./HskVocabularyAndGrammarPanel";
 import type { HskQuestion } from "../../../../types/hsk.types";
 import type { HskTheme } from "../../../../themes/theme.types";
-import type { CompilationConfig } from "../compilationConfig";
+import type { CompilationConfig } from "../compilation.config.types";
 import type { QuestionTiming } from "../timeline";
 import { HskStudyPanel } from "./HskStudyPanel";
-import { HskListeningWaveform } from "./HskListeningWaveform";
 
 export const HskCompilationQuestion: React.FC<{
   round: "listening" | "review" | "study";
@@ -100,25 +101,16 @@ export const HskCompilationQuestion: React.FC<{
           />
         )}
         {round === "listening" && frame < timing.listening.countdown && (
-          <HskListeningWaveform vertical={vertical} theme={theme} />
+          <ListeningWaveform vertical={vertical} theme={theme} />
         )}
         {thinking && (
-          <div
-            style={{
-              textAlign: "center",
-              color: theme.colors.countdownArrow,
-              fontSize: vertical ? 100 : 80,
-              fontWeight: 800,
-              scale:
-                1 +
-                Math.sin(
-                  (((frame - timing.listening.countdown) % fps) / fps) *
-                    Math.PI,
-                ) *
-                  0.06,
-            }}
-          >
-            {secondsLeft}
+          <div style={{ alignSelf: "center" }}>
+            <HskCountdownTimer
+              secondsLeft={secondsLeft}
+              frame={frame - timing.listening.countdown}
+              vertical={vertical}
+              color={theme.colors.countdownArrow}
+            />
           </div>
         )}
         {answerTranscript && (

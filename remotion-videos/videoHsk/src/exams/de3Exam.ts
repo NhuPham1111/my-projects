@@ -1,4 +1,4 @@
-import type { CompilationConfig } from "../videos/part1/compilation/compilationConfig";
+import type { CompilationConfig } from "../videos/part1/compilation/compilation.config.types";
 import { sharedAudio } from "../config/sharedAudio";
 import { defaultCompilationTiming } from "../config/defaultTiming";
 import { hskQuestions } from "../data/de3";
@@ -25,8 +25,7 @@ const de3CompilationConfig: CompilationConfig = {
 export const de3Exam: ExamConfig = {
   id: "de3",
   part: 1,
-  // Giữ ID và đường dẫn output của các lệnh Đề 3 cũ.
-  compositionPrefixes: { quiz: "HSK", compilation: "HskCompilation" },
+  // Giữ thư mục output của các lệnh Đề 3 cũ.
   outputDirectory: "out",
   questions: hskQuestions,
   introAudio,

@@ -1,15 +1,23 @@
 import { createExamThemes } from "./createExamThemes";
-//Cách 1: Khai báo trực tiếp
+
+// White blossoms, olive stems, and pale linen.
 const de3Themes = createExamThemes({
   backgrounds: {
-    vertical: "background/bg3-vertical.jpg",
     landscape: "background/bg3-landcape.jpg",
+    vertical: "background/bg3-vertical.jpg",
   },
-  colorOverrides: {
-    transcriptPanel: "#FFFFFF96",
-    transcriptBorder: "#637216",
-    cardBorder: "#637216",
-    card: "#FFFFFF96",
+  palette: {
+    canvas: "#F1E5D1",
+    overlay: "rgba(250, 244, 224, 0.27)",
+    surface: "#FEFCF4",
+    softSurface: "#F0F0E2",
+    ink: "#282B20",
+    muted: "#515442",
+    brand: "#3C4B2C",
+    accent: "#4C5B35",
+    highlight: "#EFE1A9",
+    border: "#A7AA82",
+    question: "#8E3933",
   },
 });
 

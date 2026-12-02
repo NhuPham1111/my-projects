@@ -17,10 +17,12 @@ import {
 import type { HskTheme } from "../../../themes/theme.types";
 import type { HskQuizVideoProps } from "./quiz.types";
 import type { HskQuestion } from "../../../types/hsk.types";
+import { HskCountdownTimer } from "../../../components/HskCountdownTimer";
 import { HskHeader } from "../../../components/HskHeader";
 import { HskQuestionAndChoices } from "../../../components/HskQuestionAndChoices";
 import { HskIntroSlide } from "../../../components/HskIntroSlide";
 import { HskOutroSlide } from "../../../components/HskOutroSlide";
+import { ListeningWaveform } from "../../../components/ListeningWaveform";
 import { HskVocabularyList } from "./components/HskVocabularyList";
 import { getHskPanelSurface } from "../../../styles/hskStyles";
 
@@ -48,47 +50,6 @@ type QuizPhase =
 const isQuestionTranscriptLine = (chinese: string, vietnamese = "") =>
   /^(问|問題|问题)\s*[:：]/.test(chinese.trim()) ||
   /^(hỏi|câu hỏi)\s*[:：]/i.test(vietnamese.trim());
-
-// The components below keep the audio state logic in this file while reusable
-// visual pieces (header and answer choices) live in src/components.
-const AudioWaveform: React.FC<{ vertical: boolean; theme: HskTheme }> = ({
-  vertical,
-  theme,
-}) => {
-  const frame = useCurrentFrame();
-  const barCount = vertical ? 23 : 35;
-  const layout = vertical ? theme.layout.vertical : theme.layout.landscape;
-
-  return (
-    <div
-      aria-label="Audio đang phát"
-      style={{
-        height: layout.waveformHeight,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: vertical ? 8 : 6,
-      }}
-    >
-      {Array.from({ length: barCount }, (_, index) => {
-        const wave = Math.abs(Math.sin(frame / 4 + index * 0.72));
-
-        return (
-          <div
-            key={index}
-            style={{
-              width: vertical ? 7 : 8,
-              height: 16 + wave * (vertical ? 40 : 44),
-              borderRadius: 8,
-              backgroundColor: theme.colors.wave,
-              opacity: 0.45 + wave * 0.55,
-            }}
-          />
-        );
-      })}
-    </div>
-  );
-};
 
 const PhasePanel: React.FC<{
   theme: HskTheme;
@@ -128,52 +89,12 @@ const PhasePanel: React.FC<{
 
   if (phase === "thinking") {
     return (
-      <div
-        aria-label={`Còn ${secondsLeft} giây suy nghĩ`}
-        style={{
-          position: "relative",
-          width: vertical ? 150 : 120,
-          height: vertical ? 150 : 120,
-          display: "grid",
-          placeItems: "center",
-        }}
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 100 100"
-          style={{
-            position: "absolute",
-            width: vertical ? 138 : 112,
-            height: vertical ? 138 : 112,
-            overflow: "visible",
-            transform: `rotate(${(frame * 12) % 360}deg)`,
-          }}
-        >
-          {/* Thin circular arrow stays legible over both background formats. */}
-          <path
-            // A long circular sweep follows the reference; the head is placed
-            // on the lower-right end of the arc and points down the rotation.
-            d="M72 84 A40 40 0 1 1 89 58"
-            fill="none"
-            stroke={theme.colors.countdownArrow}
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path d="M79 56 L93 74 L99 52 Z" fill={theme.colors.countdownArrow} />
-        </svg>
-        <span
-          style={{
-            position: "relative",
-            color: theme.colors.countdownArrow,
-            fontSize: vertical ? 58 : 48,
-            fontWeight: 800,
-            textShadow: "0 1px 4px rgba(56, 39, 29, 0.55)",
-          }}
-        >
-          {secondsLeft}
-        </span>
-      </div>
+      <HskCountdownTimer
+        secondsLeft={secondsLeft}
+        frame={frame}
+        vertical={vertical}
+        color={theme.colors.countdownArrow}
+      />
     );
   }
 
@@ -216,6 +137,7 @@ const PhasePanel: React.FC<{
               <div
                 style={{
                   fontSize: layout.pinyinFontSize,
+                  fontFamily: theme.fonts.pinyin,
                   lineHeight: 1.3,
                   color: theme.colors.muted,
                 }}
@@ -494,7 +416,7 @@ export const HskQuizVideo: React.FC<HskQuizVideoProps> = ({
                         ? "🔊 Nghe lần 1"
                         : "🔊 Nghe lần 2"}
                     </div>
-                    <AudioWaveform theme={theme} vertical={vertical} />
+                    <ListeningWaveform theme={theme} vertical={vertical} />
                   </div>
                 ) : null}
 

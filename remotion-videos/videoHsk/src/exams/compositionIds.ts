@@ -2,7 +2,7 @@ import { VIDEO_FORMATS, type VideoFormat } from "../config/videoFormats";
 import type { ExamConfig } from "./exam.types";
 
 export const getQuizBaseId = (exam: ExamConfig, questionId: string): string =>
-  `${exam.compositionPrefixes?.quiz ?? `HSS-${exam.id}`}-${questionId}`;
+  `${exam.compositionPrefixes?.quiz ?? `HSK-${exam.id}`}-${questionId}`;
 
 export const getQuizCompositionId = (
   exam: ExamConfig,

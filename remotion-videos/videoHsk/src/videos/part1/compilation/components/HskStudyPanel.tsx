@@ -41,7 +41,7 @@ export const HskStudyPanel: React.FC<{
             lineHeight: 1.3,
           }}
         >
-          Transcript tiếng Trung
+          Transcript
         </h2>
         {question.transcript.map((line, index) => (
           <div
@@ -67,8 +67,8 @@ export const HskStudyPanel: React.FC<{
             <div
               style={{
                 fontSize: layout.pinyinFontSize * fontScale,
-                fontFamily: theme.fonts.vietnamese,
-                fontWeight: 400,
+                fontFamily: theme.fonts.pinyin,
+                fontWeight: 500,
                 lineHeight: compact ? 1.35 : 1.45,
                 marginTop: 5,
                 color: theme.colors.muted,
@@ -101,7 +101,7 @@ export const HskStudyPanel: React.FC<{
             lineHeight: 1.3,
           }}
         >
-          Dịch nghĩa tiếng Việt
+          Dịch nghĩa
         </h2>
         {question.vietnameseMeaning.map((line, index) => (
           <div
@@ -110,7 +110,7 @@ export const HskStudyPanel: React.FC<{
               fontFamily: theme.fonts.vietnamese,
               fontSize: layout.answerTranslationFontSize * fontScale,
               lineHeight: compact ? 1.4 : 1.5,
-              fontWeight: 600,
+              fontWeight: 500,
               fontStyle: "italic",
               marginBottom:
                 index === question.vietnameseMeaning.length - 1

@@ -55,7 +55,7 @@ test("render options reject ambiguous/bad arguments and accept documented aliase
     assert.throws(() => parseRenderOptions(args));
 });
 
-test("legacy IDs and output paths stay unchanged; batch selection is explicit", () => {
+test("de3 uses default composition IDs and the configured output directory", () => {
   assert.equal(getExamCompositionIds(exam).length, 42);
   const { jobs } = createRenderJobs(
     exam,
@@ -68,8 +68,8 @@ test("legacy IDs and output paths stay unchanged; batch selection is explicit", 
       "portrait",
     ]),
   );
-  assert.equal(jobs[0].id, "HSK-Q01-Vertical");
-  assert.equal(jobs[0].output, path.join("out", "vertical", "HSK-Q01.mp4"));
+  assert.equal(jobs[0].id, "HSK-de3-Q01-Vertical");
+  assert.equal(jobs[0].output, path.join("out", "vertical", "HSK-de3-Q01.mp4"));
   const batch = createRenderJobs(
     exam,
     parseRenderOptions([
@@ -83,8 +83,11 @@ test("legacy IDs and output paths stay unchanged; batch selection is explicit", 
   assert.equal(batch.jobs.length, 40);
   assert.deepEqual(
     batch.jobs.slice(0, 2).map((job) => job.id),
-    ["HSK-Q01-Landscape", "HSK-Q01-Vertical"],
+    ["HSK-de3-Q01-Landscape", "HSK-de3-Q01-Vertical"],
   );
+  const compilation = createRenderJobs(exam, parseRenderOptions([])).jobs[0];
+  assert.equal(compilation.id, "HskCompilation-de3-Landscape");
+  assert.equal(compilation.output, path.join("out", "HskCompilation-de3-Landscape.mp4"));
   assert.throws(() =>
     createRenderJobs(
       exam,
@@ -209,7 +212,10 @@ test("registry additions generate distinct jobs without template edits", () => {
     () =>
       validateCompositionIds([
         exam,
-        { ...fixture, compositionPrefixes: exam.compositionPrefixes },
+        {
+          ...fixture,
+          compositionPrefixes: { quiz: "HSK-de3", compilation: "HskCompilation-de3" },
+        },
       ]),
     /trùng/,
   );

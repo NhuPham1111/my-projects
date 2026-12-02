@@ -3,6 +3,7 @@ export type HskFonts = {
   level: string;
   chinese: string;
   vietnamese: string;
+  pinyin: string;
   body: string;
   intro: string;
 };

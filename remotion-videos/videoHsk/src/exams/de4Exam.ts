@@ -2,7 +2,7 @@ import { defaultCompilationTiming } from "../config/defaultTiming";
 import { sharedAudio } from "../config/sharedAudio";
 import { hskQuestions } from "../data/de4";
 import { de4QuizTheme, de4Theme } from "../themes/de4Theme";
-import type { CompilationConfig } from "../videos/part1/compilation/compilationConfig";
+import type { CompilationConfig } from "../videos/part1/compilation/compilation.config.types";
 import type { ExamConfig } from "./exam.types";
 
 const introAudio = {
@@ -11,7 +11,7 @@ const introAudio = {
 };
 
 const de4CompilationConfig: CompilationConfig = {
-  title: `Đề 4 · Part 1 (${hskQuestions.length} câu hỏi nghe HSK 5)`,
+  title: "Đề 4 · Part 1 (20 câu hỏi nghe HSK 5)",
   expectedQuestionCount: hskQuestions.length,
   ...defaultCompilationTiming,
   audio: {

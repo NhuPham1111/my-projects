@@ -1,5 +1,5 @@
 import type { HskQuestion } from "../types/hsk.types";
-import type { CompilationConfig } from "../videos/part1/compilation/compilationConfig";
+import type { CompilationConfig } from "../videos/part1/compilation/compilation.config.types";
 import { validateQuestionIds } from "./validateExam";
 import { validateCompilationQuestion } from "./validateQuestion";
 

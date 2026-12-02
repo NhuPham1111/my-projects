@@ -151,9 +151,7 @@ export const HskQuestionAndChoices: React.FC<{
                           : vertical
                             ? 26
                             : 20,
-                        fontFamily: compactStudyLayout
-                          ? theme.fonts.vietnamese
-                          : undefined,
+                        fontFamily: theme.fonts.pinyin,
                         lineHeight: compactStudyLayout ? 1.25 : 1.2,
                       }}
                     >

@@ -1,4 +1,4 @@
-import type { CompilationConfig } from "../videos/part1/compilation/compilationConfig";
+import type { CompilationConfig } from "../videos/part1/compilation/compilation.config.types";
 import type { HskTheme } from "../themes/theme.types";
 import type { HskQuestion } from "../types/hsk.types";
 

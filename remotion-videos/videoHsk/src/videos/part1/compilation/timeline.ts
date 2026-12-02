@@ -1,5 +1,5 @@
 import type { HskQuestion } from "../../../types/hsk.types";
-import type { CompilationConfig } from "./compilationConfig";
+import type { CompilationConfig } from "./compilation.config.types";
 import { validateCompilation } from "../../../validation/validateCompilation";
 
 export type QuestionTiming = {
