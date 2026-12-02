@@ -52,8 +52,8 @@ The project registers one independent composition for each question in
    Chinese transcript, matching pinyin lines, matching Vietnamese meaning lines,
    explanation, and matching `vocabs`, `vocabsPinyin`, and `vocabsMeaning` arrays.
 3. Check that the audio file name and `audio` path match exactly. The app reads
-   the file's actual duration and creates both `HSK-Q02-Landscape` and
-   `HSK-Q02-Vertical` automatically. Repeat the same steps for Q03, Q04, etc.;
+   the file's actual duration and creates both `HSK-de3-Q02-Landscape` and
+   `HSK-de3-Q02-Vertical` automatically. Repeat the same steps for Q03, Q04, etc.;
    no changes to `Root.tsx` or the shared video template are needed.
 4. Render one question to review it, then use a batch command for all questions.
    The render script discovers each ID and audio path from `de3.ts`.
@@ -100,11 +100,13 @@ npm.cmd run render:hsk:vertical
 npm.cmd run render:hsk:all
 ```
 
-Videos are written to `out/landscape/HSK-Q01.mp4` and
-`out/vertical/HSK-Q01.mp4`. Additional files are generated for every other
+Videos are written to `out/landscape/HSK-de3-Q01.mp4` and
+`out/vertical/HSK-de3-Q01.mp4`. Additional files are generated for every other
 question defined in `src/data/de3.ts`.
 
 ## Docs
+
+- [VideoHSK Architecture & Code Flow](docs/architecture.md) documents the project structure, video timelines, and how to add an exam.
 
 Get started with Remotion by reading the [fundamentals page](https://www.remotion.dev/docs/the-fundamentals).
 
