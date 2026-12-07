@@ -40,7 +40,7 @@ Ngày 01/12/2026, tách đồng hồ vòng mũi tên của quiz vào `src/compon
 ```text
 Intro1 riêng của đề → intro2 dùng chung (chỉ một lần)
 → lần lượt N câu: audio tiếng Trung + lựa chọn → countdown 5s
-→ slide ĐÁP ÁN + TRANSCRIPT 2s
+→ slide ĐÁP ÁN + TRANSCRIPT kèm bảng đáp án toàn đề (mặc định 2s)
 → câu 1: đáp án + transcript song ngữ + replay audio
 → câu 1: từ vựng và mẫu câu cùng một màn 10s
 → tiếp tục review/study từng câu đến hết
@@ -49,10 +49,12 @@ Intro1 riêng của đề → intro2 dùng chung (chỉ một lần)
 
 - Không lộ đáp án trong lượt nghe; hết countdown chuyển sang câu kế tiếp.
 - Lượt nghe dùng chung `src/components/ListeningWaveform.tsx` với quiz. Các thanh chuyển động theo frame và lấy màu từ theme. Kiểu hiển thị lấy từ quiz, với 23 thanh dọc và 35 thanh ngang. Template compilation vẫn quản lý lúc phát audio và chuyển sang đếm ngược.
+- Slide chuyển sang chữa bài hiển thị đáp án theo thứ tự câu hỏi, dạng `1A`, `2B`, `3D`. Bảng có 5 cột và 4 hàng khi đề đủ 20 câu, dùng cùng bố cục cột ở khổ ngang và dọc.
 - Review: số câu và bốn lựa chọn; mỗi ô có chữ Trung/pinyin bên trái, nghĩa Việt bên phải; ô đúng tô xanh.
 - Panel transcript: landscape chia Trung/pinyin bên trái, Việt bên phải; portrait xếp Trung/pinyin trên, Việt dưới trong cùng khung. Dòng hỏi nhấn đỏ.
 - Review phát lại audio câu tương ứng, không countdown. Thời lượng tối thiểu 19s hoặc dài bằng audio nếu audio dài hơn.
 - Study có toàn bộ từ vựng và mẫu câu trên cùng màn, ngay sau review tương ứng; không phân trang.
+- Audio outro bắt đầu khi hiện từ vựng của câu cuối. Khi audio dài hơn thời lượng slide outro tối thiểu, phần từ vựng cuối được rút ngắn nếu cần để dành ít nhất 7,5 giây mặc định cho màn “Cảm ơn” trước khi audio kết thúc.
 - Chữ Trung dùng Noto Serif SC, bản dịch tiếng Việt dùng Lora, còn pinyin dùng Noto Sans qua `theme.fonts.pinyin`. Các font web được nạp trong `src/fonts/loadVideoFonts.ts` khi Remotion khởi động. Đã kiểm tra ảnh render màn từ vựng Đề 1, câu 1.18, cho các dấu `ǒ`, `ǐ` và `ǔ`.
 - Transcript portrait dài hơn 600 ký tự gộp dùng scale 0.9; không cắt nội dung để vừa khung.
 
@@ -114,6 +116,8 @@ Validate ngày **30/11/2026** xác nhận tổng compilation Đề 3 là **31.20
 | CLI tests | Kiểm tra ID mặc định và đường dẫn output quiz/compilation Đề 3, cùng lệnh CLI cũ và mới. |
 
 Phạm vi còn lại gồm đối chiếu Trung/pinyin/Việt với audio, review/study của nội dung dài, kiểm tra đầy đủ hai định dạng cho từng loại video và xuất MP4 toàn thời lượng.
+
+**Thumbnail YouTube.** Đã xuất và kiểm tra 160 ảnh JPG dọc 1080 × 1920 cho Quiz Đề 1–8. Mỗi thư mục `thumbnails/vertical/deN/` có đúng 20 ảnh từ `HSK-deN-Q01.jpg` đến `HSK-deN-Q20.jpg`, lấy từ frame đầu Intro 1 của từng câu. Bộ ảnh bìa cấp đề gồm 8 ảnh Compilation ngang trong `thumbnails/landscape/` và 8 ảnh Quiz dọc lấy từ câu 01 ở `thumbnails/vertical/`.
 
 Đã chạy trong đợt task3 ngày **30/11/2026**:
 

@@ -81,7 +81,7 @@ Root kiểm tra ID câu hỏi và composition khi đăng ký. Metadata kiểm tr
 | --- | --- |
 | `quiz/HskQuizVideo.tsx` | Điều phối các cảnh, audio và hiệu ứng của một câu. `quiz/components/HskVocabularyList.tsx` hiện từ vựng và ngữ pháp theo hiệu ứng xuất hiện tuần tự. |
 | `compilation/HskCompilation.tsx` | Ghép intro, lượt nghe, phần chữa bài và outro. `timeline.ts` tính mốc frame, còn `compilation.config.types.ts` định nghĩa kiểu cấu hình. |
-| `compilation/components/` | `HskCompilationQuestion` dựng một câu theo lượt nghe hoặc chữa bài. `HskReviewIntro` mở phần chữa bài, `HskStudyPanel` hiển thị transcript và bản dịch, `HskVocabularyAndGrammarPanel` hiển thị từ vựng và ngữ pháp. |
+| `compilation/components/` | `HskCompilationQuestion` dựng một câu theo lượt nghe hoặc chữa bài. `HskReviewIntro` mở phần chữa bài với bảng đáp án toàn đề. `HskStudyPanel` hiển thị transcript và bản dịch, `HskVocabularyAndGrammarPanel` hiển thị từ vựng và ngữ pháp. |
 | `metadata.ts` và `*.types.ts` trong mỗi loại video | Metadata đọc thời lượng audio và cấp số frame trước khi render. Trong compilation, metadata còn truyền timeline sang template. Types mô tả dữ liệu template nhận. |
 | `src/components/` | Cả hai loại video dùng chung header, intro, outro, khối lựa chọn, đồng hồ `HskCountdownTimer` và hoạt ảnh `ListeningWaveform`. |
 
@@ -456,7 +456,7 @@ flowchart TD
     I --> L["Listening từng câu · lựa chọn và audio"]
     L --> C["Countdown ngay sau audio câu"]
     C -->|"còn câu"| L
-    C -->|"hết lượt nghe"| D["HskReviewIntro"]
+    C -->|"hết lượt nghe"| D["HskReviewIntro · bảng đáp án toàn đề"]
     D --> R["Review từng câu · replay, đáp án, transcript và bản dịch"]
     R --> S["Study · HskVocabularyAndGrammarPanel"]
     S -->|"còn câu"| R
@@ -464,6 +464,8 @@ flowchart TD
 ```
 
 Hai lượt dùng cùng thứ tự câu hỏi. `HskCompilation` tạo `Sequence` theo từng round trong JSX. Khi phát, `from` làm review và study xen kẽ theo từng câu. `HskCompilationQuestion` nhận frame cục bộ của Sequence, nên countdown bắt đầu tại `timing.listening.countdown` và study hiện vocabulary từ frame 0. Countdown còn xuất hiện sau câu cuối, trước divider.
+
+`HskCompilation` đặt `HskReviewIntro` tại `timeline.reviewIntroFrom` trong `timeline.reviewIntroDurationInFrames` (mặc định 2 giây) và truyền `questions` cùng `theme`. Component lấy số thứ tự trong mảng làm số câu, tìm `question.answer` trong `question.choices` rồi đổi vị trí thành chữ A–D. Bảng đọc từ trái sang phải, có 5 cột và tự xếp đủ 4 hàng với đề 20 câu.
 
 Compilation defaultProps đặt timeline = null. Metadata đo từng path audio duy nhất rồi gọi buildCompilationTimeline và truyền timeline đã tính vào template. Template báo lỗi nếu thiếu timeline hợp lệ.
 
@@ -476,10 +478,12 @@ divider = F(reviewIntroSeconds)
 review_i = max(F(answerSeconds)+F(transcriptSeconds)+F(translationSeconds), F(audio_i))
 study_i = F(vocabularySeconds)
 outro = max(F(outroMinimumSeconds), F(outroAudio))
+study_last = min(F(vocabularySeconds), F(outroAudio) - F(outroMinimumSeconds)) nếu audio dài hơn outro tối thiểu
+outro = max(F(outroMinimumSeconds), F(outroAudio) - study_last)
 total = intro + sum(listening_i) + divider + sum(review_i + study_i) + outro
 ```
 
-Các field answer/transcript/translation cộng thành thời gian tối thiểu của một màn review chung, không phải ba màn riêng. Countdown playbackRate = max(1, durationCountdownAudio/countdownSeconds) để track dài không lấn phase. Mặc định countdown 5s, divider 2s, review tối thiểu 19s, study 10s, outro tối thiểu 6s hoặc dài bằng audio.
+Các field answer/transcript/translation cộng thành thời gian tối thiểu của một màn review chung, không phải ba màn riêng. Countdown playbackRate = max(1, durationCountdownAudio/countdownSeconds) để track dài không lấn phase. Mặc định countdown 5s, divider 2s, review tối thiểu 19s và study 10s. Audio outro bắt đầu cùng phần từ vựng của câu cuối. Phần từ vựng cuối được rút ngắn khi cần để dành tối thiểu 7,5s audio cho màn “Cảm ơn”. Khi track dài tối đa bằng thời lượng slide tối thiểu, phần từ vựng cuối dùng thời lượng study mặc định và slide vẫn hiện đủ thời lượng tối thiểu.
 
 Sequence con nhận frame cục bộ từ 0; chỉ dùng from tuyệt đối để đặt Sequence ở cấp tương ứng, không trừ mốc tuyệt đối hai lần. Quiz giữ phase logic legacy bên trong component, metadata riêng tính tổng tương ứng; không ép dùng timeline compilation.
 
@@ -499,6 +503,18 @@ Sequence con nhận frame cục bộ từ 0; chỉ dùng from tuyệt đối đ�
 Quiz output chia `landscape/vertical`, tên file theo quiz base ID. Ví dụ `out/vertical/HSK-de3-Q01.mp4` và `out/de4/vertical/HSK-de4-Q01.mp4`. Compilation dùng ID đầy đủ làm tên file. `getQuizBaseId` dùng prefix tùy chọn hoặc `HSK-${exam.id}`. Hai helper ID ghép hậu tố theo format. Đề 3 dùng ID mặc định và cấu hình output `out`.
 
 Root và CLI dùng cùng `compositionIds.ts` và `VIDEO_FORMATS`. Trong Studio, mở `HSK-TinhGiangTinhLuyen/Part1`, rồi chọn `HSK-Compilation/<examId>` hoặc `HSK-Quiz/<examId>`. Mỗi đề có 2 compilation và 40 quiz compositions.
+
+### Thumbnail YouTube
+
+Các ảnh JPG được xuất từ frame `0` của Intro 1 trong composition tương ứng.
+
+| Loại ảnh | Đường dẫn theo đề | Kích thước |
+| --- | --- | --- |
+| Compilation | `thumbnails/landscape/deN-compilation.jpg` | 1920 × 1080 |
+| Bìa Quiz cấp đề, lấy từ câu 01 | `thumbnails/vertical/deN-quiz.jpg` | 1080 × 1920 |
+| Quiz theo câu, từ Q01 đến Q20 | `thumbnails/vertical/deN/HSK-deN-Qxx.jpg` | 1080 × 1920 |
+
+Đã đối chiếu tên, vị trí và kích thước của cả 160 ảnh Quiz theo câu. Mỗi đề từ `de1` đến `de8` có đúng 20 ảnh trong thư mục riêng.
 
 <a id="diagram-sequence"></a>
 
@@ -684,7 +700,7 @@ Trong bảng, đường dẫn ngắn của template và component cùng thư m�
 | `compilation/timeline.ts` | `buildCompilationTimeline` | Tích lũy mốc Sequence, tính rate countdown | Questions, config, FPS, map path → giây | `CompilationTimeline` | `validateCompilation` | Metadata compilation và CLI validate |
 | `compilation/HskCompilation.tsx` | `HskCompilation` | Bố trí nền và gắn Sequence vào các mốc timeline | Questions, config, theme, timeline | React tree với intro, rounds, divider, outro | Remotion, shared slides, compilation components | Compilation Composition |
 | `compilation/components/HskCompilationQuestion.tsx` | `HskCompilationQuestion` | Dựng UI và audio của một câu theo round | Round, question, timing, config, theme, rate | JSX theo frame cục bộ | Shared UI, study/vocabulary panels | `HskCompilation` |
-| `compilation/components/` | `HskReviewIntro`, `HskStudyPanel`, `HskVocabularyAndGrammarPanel` | Dựng divider, transcript/bản dịch và nội dung ôn tập | Theme cho divider, thêm question và vertical cho panels | JSX từng phần | Theme, question types, Remotion cho divider | `HskCompilation`, `HskCompilationQuestion` |
+| `compilation/components/` | `HskReviewIntro`, `HskStudyPanel`, `HskVocabularyAndGrammarPanel` | Dựng bảng đáp án toàn đề, transcript/bản dịch và nội dung ôn tập | `theme` và `questions` cho slide chuyển phần, `question` và `vertical` theo từng panel | JSX từng phần | Theme, question types, Remotion cho slide chuyển phần | `HskCompilation`, `HskCompilationQuestion` |
 | `src/components/` | `HskHeader`, `HskQuestionAndChoices`, `HskIntroSlide`, `HskOutroSlide` | Dựng nhận diện, đề bài, lựa chọn và hai slide dùng chung | Question/theme/layout, cờ reveal/meanings, title hoặc start frame theo component | JSX | Remotion, theme, helper chữ số tùy component | Hai template và compilation round |
 | `src/components/` | `HskCountdownTimer`, `ListeningWaveform` | Dựng vòng đếm ngược và minh họa đang nghe | Timer nhận số giây/frame/vertical/màu, waveform nhận theme/vertical | JSX có animation theo frame | Theme, Remotion cho waveform | Quiz và `HskCompilationQuestion` |
 | `utils/chineseNumbers.ts` | `convertChineseNumber` | Chuyển question ID sang số hiển thị bằng chữ Trung | Question ID | Chuỗi hiển thị | Map `chineseNumbers` | `HskQuestionAndChoices`, re-export data đề 3–4 |
