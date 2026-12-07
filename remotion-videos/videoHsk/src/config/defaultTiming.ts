@@ -7,5 +7,5 @@ export const defaultCompilationTiming = {
   transcriptSeconds: 8,
   translationSeconds: 8,
   vocabularySeconds: 10,
-  outroMinimumSeconds: 6,
+  outroMinimumSeconds: 7.5,
 } as const;

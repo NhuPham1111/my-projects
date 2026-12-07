@@ -180,7 +180,10 @@ export const validateExamProject = (exam) => {
     frames(config.answerSeconds) +
     frames(config.transcriptSeconds) +
     frames(config.translationSeconds);
-  for (const timing of timeline.questions) {
+  const studyFrames = frames(config.vocabularySeconds);
+  const audioFrames = frames(durations[config.audio.outro]);
+  const minimumOutroFrames = frames(config.outroMinimumSeconds);
+  for (const [index, timing] of timeline.questions.entries()) {
     assert.equal(timing.review.from, cursor);
     assert.equal(
       timing.review.durationInFrames,
@@ -189,18 +192,25 @@ export const validateExamProject = (exam) => {
     cursor += timing.review.durationInFrames;
     assert.equal(timing.study.from, cursor);
     assert.equal(timing.study.vocabulary, 0);
-    assert.equal(
-      timing.study.durationInFrames,
-      frames(config.vocabularySeconds),
-    );
+    const sharesOutroAudio = index === timeline.questions.length - 1 &&
+      audioFrames > minimumOutroFrames;
+    assert.equal(timing.study.durationInFrames, sharesOutroAudio
+      ? Math.min(studyFrames, audioFrames - minimumOutroFrames)
+      : studyFrames);
     cursor += timing.study.durationInFrames;
   }
   assert.equal(timeline.outroFrom, cursor);
+  const lastStudy = timeline.questions.at(-1).study;
+  assert.equal(timeline.outroAudioFrom, lastStudy.from);
+  assert.equal(
+    timeline.outroAudioDurationInFrames,
+    frames(durations[config.audio.outro]),
+  );
   assert.equal(
     timeline.outro,
     Math.max(
       frames(config.outroMinimumSeconds),
-      frames(durations[config.audio.outro]),
+      timeline.outroAudioDurationInFrames - lastStudy.durationInFrames,
     ),
   );
   assert.equal(timeline.durationInFrames, cursor + timeline.outro);

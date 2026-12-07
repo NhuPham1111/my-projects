@@ -158,25 +158,31 @@ export const HskIntroSlide: React.FC<{
         </div>
       </div>
 
-      {/* Keep the current question number visible on the intro card. */}
+      {/* Show the question number or compilation title below the intro band. */}
       <div
         style={{
           position: "absolute",
           // Center the question badge on the same canvas axis as the header.
           left: "50%",
-          width: compilationTitle ? "80%" : undefined,
+          width: compilationTitle ? "max-content" : undefined,
+          maxWidth: compilationTitle ? "88%" : undefined,
+          boxSizing: compilationTitle ? "border-box" : undefined,
           textAlign: "center",
           transform: "translateX(-50%)",
           bottom: vertical ? "26%" : "7%",
-          padding: vertical ? "10px 22px" : "8px 18px",
+          padding: compilationTitle
+            ? vertical ? "16px 32px" : "12px 32px"
+            : vertical ? "10px 22px" : "8px 18px",
           border: `2px solid ${theme.colors.gold}`,
-          borderRadius: 999,
-          backgroundColor: theme.colors.introBand,
-          color: theme.colors.introText,
+          borderRadius: compilationTitle ? 16 : 999,
+          background: compilationTitle
+            ? "linear-gradient(180deg, #fffaf0, #f3e6cd)"
+            : theme.colors.introBand,
+          color: compilationTitle ? theme.colors.introBand : theme.colors.introText,
           fontSize: vertical ? 42 : 30,
           fontWeight: 700,
           fontFamily: theme.fonts.vietnamese,
-          lineHeight: 1.2,
+          lineHeight: compilationTitle ? 1.3 : 1.2,
           boxShadow: "0 4px 14px rgba(56, 39, 29, 0.2)",
         }}
       >

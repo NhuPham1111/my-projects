@@ -1,4 +1,5 @@
 import { Audio } from "@remotion/media";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   interpolate,
   Sequence,
@@ -35,6 +36,34 @@ export const HskCompilationQuestion: React.FC<{
   const secondsLeft = Math.ceil(
     (timing.listening.durationInFrames - frame) / fps,
   );
+  const availableArea = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const area = availableArea.current;
+    const scene = content.current;
+    if (!area || !scene) return;
+
+    // Layout dimensions stay in composition pixels even when Studio zooms.
+    const fit = () => {
+      if (!area.clientWidth || !area.clientHeight || !scene.scrollHeight)
+        return;
+      setScale(
+        Math.min(
+          1,
+          area.clientWidth / scene.scrollWidth,
+          area.clientHeight / scene.scrollHeight,
+        ),
+      );
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(area);
+    observer.observe(scene);
+    return () => observer.disconnect();
+  }, [thinking, vocabulary]);
+
   return (
     <>
       {round === "review" && (
@@ -73,81 +102,96 @@ export const HskCompilationQuestion: React.FC<{
         </>
       )}
       <div
+        ref={availableArea}
         style={{
-          width: "100%",
-          display: "flex",
-          flexDirection: "column",
-          gap: layout.sectionGap,
+          flex: 1,
+          minHeight: 0,
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 1fr)",
+          gridTemplateRows: "minmax(0, 1fr)",
+          alignItems: "center",
         }}
       >
-        <HskHeader
-          question={question}
-          vertical={vertical}
-          theme={theme}
-          variant={vocabulary ? "vocabulary" : "brand"}
-        />
-        {vocabulary && (
-          <div style={{ fontSize: layout.promptFontSize, fontWeight: 700 }}>
-            Câu {question.prompt}
-          </div>
-        )}
-        {round === "listening" && (
-          <HskQuestionAndChoices
+        <div
+          ref={content}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: layout.sectionGap,
+            minWidth: 0,
+            overflowWrap: "anywhere",
+            transform: `scale(${scale})`,
+          }}
+        >
+          <HskHeader
             question={question}
             vertical={vertical}
-            revealAnswer={false}
-            showMeanings={false}
             theme={theme}
+            variant={vocabulary ? "vocabulary" : "brand"}
           />
-        )}
-        {round === "listening" && frame < timing.listening.countdown && (
-          <ListeningWaveform vertical={vertical} theme={theme} />
-        )}
-        {thinking && (
-          <div style={{ alignSelf: "center" }}>
-            <HskCountdownTimer
-              secondsLeft={secondsLeft}
-              frame={frame - timing.listening.countdown}
-              vertical={vertical}
-              color={theme.colors.countdownArrow}
-            />
-          </div>
-        )}
-        {answerTranscript && (
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: layout.sectionGap,
-              opacity: interpolate(frame, [0, 12], [0, 1], {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp",
-              }),
-            }}
-          >
+          {vocabulary && (
+            <div style={{ fontSize: layout.promptFontSize, fontWeight: 700 }}>
+              Câu {question.prompt}
+            </div>
+          )}
+          {round === "listening" && (
             <HskQuestionAndChoices
               question={question}
               vertical={vertical}
-              revealAnswer
-              showMeanings
-              compactStudyLayout
-              showExamTitle={false}
+              revealAnswer={false}
+              showMeanings={false}
               theme={theme}
             />
-            <HskStudyPanel
+          )}
+          {round === "listening" && frame < timing.listening.countdown && (
+            <ListeningWaveform vertical={vertical} theme={theme} />
+          )}
+          {thinking && (
+            <div style={{ alignSelf: "center" }}>
+              <HskCountdownTimer
+                secondsLeft={secondsLeft}
+                frame={frame - timing.listening.countdown}
+                vertical={vertical}
+                color={theme.colors.countdownArrow}
+              />
+            </div>
+          )}
+          {answerTranscript && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: layout.sectionGap,
+                opacity: interpolate(frame, [0, 12], [0, 1], {
+                  extrapolateLeft: "clamp",
+                  extrapolateRight: "clamp",
+                }),
+              }}
+            >
+              <HskQuestionAndChoices
+                question={question}
+                vertical={vertical}
+                revealAnswer
+                showMeanings
+                compactStudyLayout
+                showExamTitle={false}
+                theme={theme}
+              />
+              <HskStudyPanel
+                question={question}
+                theme={theme}
+                vertical={vertical}
+              />
+            </div>
+          )}
+          {vocabulary && (
+            <HskVocabularyAndGrammarPanel
               question={question}
-              theme={theme}
               vertical={vertical}
+              theme={theme}
             />
-          </div>
-        )}
-        {vocabulary && (
-          <HskVocabularyAndGrammarPanel
-            question={question}
-            vertical={vertical}
-            theme={theme}
-          />
-        )}
+          )}
+        </div>
       </div>
     </>
   );

@@ -32,6 +32,7 @@ export const HskCompilation: React.FC<HskCompilationProps> = ({
         color: theme.colors.ink,
         fontFamily: theme.fonts.body,
         backgroundColor: theme.colors.introPage,
+        fontWeight: 500,
       }}
     >
       {background ? (
@@ -77,7 +78,7 @@ export const HskCompilation: React.FC<HskCompilationProps> = ({
         durationInFrames={timeline.reviewIntroDurationInFrames}
         premountFor={fps}
       >
-        <HskReviewIntro theme={theme} />
+        <HskReviewIntro theme={theme} questions={questions} />
       </Sequence>
       {(["listening", "review", "study"] as const).map((round) =>
         questions.map((question, index) => {
@@ -119,6 +120,13 @@ export const HskCompilation: React.FC<HskCompilationProps> = ({
       >
         {/* Sequence dùng frame cục bộ, nên animation outro bắt đầu từ frame 0. */}
         <HskOutroSlide startFrame={0} theme={theme} />
+      </Sequence>
+      <Sequence
+        name="Compilation outro audio"
+        from={timeline.outroAudioFrom}
+        durationInFrames={timeline.outroAudioDurationInFrames}
+        premountFor={fps}
+      >
         <Audio
           src={staticFile(config.audio.outro)}
           volume={0.38}

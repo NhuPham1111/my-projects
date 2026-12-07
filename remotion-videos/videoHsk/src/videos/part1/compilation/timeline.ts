@@ -18,6 +18,8 @@ export type CompilationTimeline = {
   reviewIntroDurationInFrames: number;
   outroFrom: number;
   outro: number;
+  outroAudioFrom: number;
+  outroAudioDurationInFrames: number;
   countdownPlaybackRate: number;
   durationInFrames: number;
 };
@@ -55,8 +57,15 @@ export const buildCompilationTimeline = (
   const reviewIntroFrom = cursor;
   const reviewIntroDurationInFrames = frames(config.reviewIntroSeconds);
   cursor += reviewIntroDurationInFrames;
+  const outroAudioDurationInFrames = frames(audioSeconds(config.audio.outro));
+  const minimumOutroFrames = frames(config.outroMinimumSeconds);
+  const studyFrames = frames(config.vocabularySeconds);
+  const studyFramesBeforeOutro = outroAudioDurationInFrames - minimumOutroFrames;
+  const finalStudyFrames = studyFramesBeforeOutro > 0
+    ? Math.min(studyFrames, studyFramesBeforeOutro)
+    : studyFrames;
   // Lượt 2: chỉ bắt đầu ôn tập sau slide giới thiệu đáp án.
-  timings.forEach((timing) => {
+  timings.forEach((timing, index) => {
     // Gộp thời gian dịch vào màn song ngữ, tránh lặp lại bản dịch ở màn riêng.
     const minimumReviewFrames =
       frames(config.answerSeconds) +
@@ -70,7 +79,9 @@ export const buildCompilationTimeline = (
     timing.review = { from: cursor, durationInFrames };
     cursor += durationInFrames;
     const vocabulary = 0;
-    const studyDurationInFrames = frames(config.vocabularySeconds);
+    const studyDurationInFrames = index === timings.length - 1
+      ? finalStudyFrames
+      : studyFrames;
     timing.study = {
       from: cursor,
       vocabulary,
@@ -78,9 +89,10 @@ export const buildCompilationTimeline = (
     };
     cursor += studyDurationInFrames;
   });
+  const outroAudioFrom = cursor - finalStudyFrames;
   const outro = Math.max(
-    frames(config.outroMinimumSeconds),
-    frames(audioSeconds(config.audio.outro)),
+    minimumOutroFrames,
+    outroAudioFrom + outroAudioDurationInFrames - cursor,
   );
   return {
     intro1,
@@ -91,6 +103,8 @@ export const buildCompilationTimeline = (
     reviewIntroDurationInFrames,
     outroFrom: cursor,
     outro,
+    outroAudioFrom,
+    outroAudioDurationInFrames,
     durationInFrames: cursor + outro,
     // Audio dài hơn phase sẽ tăng tốc để phát đủ; audio ngắn giữ tốc độ gốc.
     countdownPlaybackRate: Math.max(
